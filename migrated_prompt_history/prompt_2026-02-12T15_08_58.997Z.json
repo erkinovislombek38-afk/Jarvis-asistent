@@ -1,0 +1,632 @@
+[
+  {
+    "id": 0,
+    "author": "user",
+    "payload": {
+      "type": "text",
+      "text": "import cv2\nimport mediapipe as mp\nimport numpy as np\nimport time\n\n# Kiber-tizim sozlamalari\nclass CyberSystem:\n    def __init__(self):\n        self.mp_hands = mp.solutions.hands\n        self.hands = self.mp_hands.Hands(\n            static_image_mode=False,\n            max_num_hands=2,\n            min_detection_confidence=0.8,\n            min_tracking_confidence=0.8\n        )\n        self.mp_draw = mp.solutions.drawing_utils\n        self.cap = cv2.VideoCapture(0)\n        self.cap.set(3, 1280) # Ekran kengligi\n        self.cap.set(4, 720)  # Ekran balandligi\n\n    def draw_cyber_hud(self, img):\n        # Ekranga kiber-ramkalar va neon chiziqlar chizish\n        h, w, _ = img.shape\n        cv2.rectangle(img, (20, 20), (w-20, h-20), (255, 191, 0), 2) # Asosiy ramka\n        \n        # Ma'lumotlar paneli (Neon uslubida)\n        cv2.putText(img, \"SYSTEM: ACTIVE\", (40, 50), cv2.FONT_HERSHEY_TRIPLEX, 0.7, (0, 255, 255), 1)\n        cv2.putText(img, f\"SCANNER: READY\", (40, 80), cv2.FONT_HERSHEY_TRIPLEX, 0.6, (0, 255, 0), 1)\n        \n        # Burchaklardagi dekorativ kiber-elementlar\n        cv2.line(img, (20, 100), (50, 100), (255, 0, 255), 5)\n        cv2.line(img, (w-50, h-100), (w-20, h-100), (255, 0, 255), 5)\n\n    def run(self):\n        while self.cap.isOpened():\n            success, frame = self.cap.read()\n            if not success: break\n\n            frame = cv2.flip(frame, 1) # Mirror effect\n            rgb_frame = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)\n            results = self.hands.process(rgb_frame)\n\n            # HUD chizish\n            self.draw_cyber_hud(frame)\n\n            if results.multi_hand_landmarks:\n                for hand_lms in results.multi_hand_landmarks:\n                    # Qo'l bo'g'inlarini kiber-uslubda chizish\n                    self.mp_draw.draw_landmarks(\n                        frame, hand_lms, self.mp_hands.HAND_CONNECTIONS,\n                        self.mp_draw.DrawingSpec(color=(0, 255, 255), thickness=2, circle_radius=2),\n                        self.mp_draw.DrawingSpec(color=(255, 0, 255), thickness=2)\n                    )\n                    \n                    # Barmoq uchini aniqlash (Index Finger)\n                    index_tip = hand_lms.landmark[8]\n                    x, y = int(index_tip.x * 1280), int(index_tip.y * 720)\n                    \n                    # Maqsad belgisi (Target Lock)\n                    cv2.drawMarker(frame, (x, y), (0, 0, 255), cv2.MARKER_CROSS, 30, 2)\n                    cv2.circle(frame, (x, y), 20, (0, 255, 0), 2)\n\n            # Natijani ko'rsatish\n            cv2.imshow(\"Kiber Tizim v1.0\", frame)\n\n            if cv2.waitKey(1) & 0xFF == ord('q'):\n                break\n\n        self.cap.release()\n        cv2.destroyAllWindows()\n\nif __name__ == \"__main__\":\n    jarvis = CyberSystem()\n    jarvis.run()",
+      "files": [],
+      "fileUploads": [],
+      "cMarkNode": {}
+    },
+    "createdTimestamp": {
+      "seconds": 1770822427,
+      "nanos": 995000000
+    }
+  },
+  {
+    "id": 1,
+    "author": "model",
+    "payload": {
+      "type": "thinking",
+      "text": "**Analyzing the Conversion**\n\nI'm currently focused on dissecting the Python script. I am thinking through the intricacies of the MediaPipe hand tracking, and drawing the HUD using OpenCV. My primary concern is how to translate the hand tracking and the \"cyber\" interface, including rectangles, into a React-friendly environment, keeping the core functionality intact.\n\n\n**Prioritizing the Visuals**\n\nI'm now zeroing in on recreating the visual elements. I plan to mirror the camera feed and draw hand landmarks with neon colors, along with a target crosshair. My goal is to use React, TypeScript, and Tailwind CSS. I'm choosing `@mediapipe/tasks-vision` for hand tracking, unless I need a simpler import strategy, in which case I'll fall back to `@mediapipe/hands`.\n\n\n**Refining the Approach**\n\nI've decided to prioritize `@mediapipe/hands` for simpler WASM handling, especially for rapid prototyping. I am breaking down the project into clear components: Video and Canvas elements for camera feed and overlays, MediaPipe for the hand tracking, and Drawing logic for the HUD. I'm aiming for a dark, cyberpunk aesthetic with neon colors and HUD elements. The component structure will be built on `index.html`, `index.tsx`, `App.tsx`, and `components/CyberOverlay.tsx`.\n\n\n**Integrating the Core Logic**\n\nI am now focusing on setting up the fundamental structure. I plan to handle the video and MediaPipe logic within `components/CameraFeed.tsx`, and utilize `utils/drawing.ts` for canvas drawing. I am now exploring importing `@mediapipe/hands` and making it work in a generated code context, relying on standard ES modules. I am also working on loading the MediaPipe Hands library, presuming `npm install` and import statements will be available.\n\n\n**Implementing the Video Loop**\n\nI'm now prioritizing the video frame handling. I've realized `requestAnimationFrame` is more React-friendly than a continuous loop, and will switch my approach accordingly. I am focusing on cleaning the canvas, drawing the static HUD, hand landmarks, and a target lock on the index finger tip, using `utils/cyberDraw.ts`. I'm starting to build out a full-screen, black background with Tailwind.\n\n\n**Structuring the Elements**\n\nI'm now determining how to structure the HTML and components. I've decided on `CyberHUD.tsx` for the UI overlay and will explore using Canvas for landmarks and the dynamic target, and a separate `div` for static HUD elements, balancing visual style with clarity. I'll need to manage absolute positioning and z-index to ensure correct overlay behavior. I'll also add a `metadata.json` for any necessary data.\n\n\n**Defining the Cyber Look**\n\nI'm now integrating static UI elements via Tailwind, for a cleaner interface. I'll maintain the moving \"Target Lock\" on the canvas. I've chosen `utils/cyberDraw.ts` to manage drawing functions: `drawConnectors`, `drawLandmarks`, and custom logic for the \"Target Lock.\" My core dependencies are defined, including `react`, `@mediapipe/hands`, and camera utilities. I've decided on a futuristic, monospace font and neon cyan and fuchsia colors. I will now create the component structure.\n\n\n",
+      "cMarkNode": {}
+    },
+    "createdTimestamp": {
+      "seconds": 1770822427,
+      "nanos": 995000000
+    },
+    "doneTimestamp": {
+      "seconds": 1770822452,
+      "nanos": 550000000
+    }
+  },
+  {
+    "id": 2,
+    "author": "model",
+    "payload": {
+      "type": "generationTable",
+      "entries": [
+        {
+          "path": "metadata.json",
+          "generationType": 0,
+          "isDone": true,
+          "description": "App metadata and permissions.",
+          "diffs": [
+            {
+              "target": "",
+              "replacement": "{\n  \"name\": \"CyberHand System\",\n  \"description\": \"A futuristic computer vision interface that tracks hand movements and displays a cyber-style HUD with target locking, replicating Python OpenCV logic in the browser.\",\n  \"requestFramePermissions\": [\n    \"camera\"\n  ]\n}"
+            }
+          ]
+        },
+        {
+          "path": "index.html",
+          "generationType": 0,
+          "isDone": true,
+          "description": "Root HTML file with Tailwind and font setup.",
+          "diffs": [
+            {
+              "target": "",
+              "replacement": "<!DOCTYPE html>\n<html lang=\"en\">\n  <head>\n    <meta charset=\"utf-8\" />\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1, maximum-scale=1, user-scalable=0\" />\n    <title>CyberHand System</title>\n    <script src=\"https://cdn.tailwindcss.com\"></script>\n    <link href=\"https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap\" rel=\"stylesheet\">\n    <style>\n      body {\n        background-color: #000;\n        margin: 0;\n        padding: 0;\n        font-family: 'Share Tech Mono', monospace;\n        overflow: hidden;\n      }\n      /* Custom scrollbar for cyber aesthetic */\n      ::-webkit-scrollbar {\n        width: 8px;\n      }\n      ::-webkit-scrollbar-track {\n        background: #0f172a;\n      }\n      ::-webkit-scrollbar-thumb {\n        background: #06b6d4;\n        border-radius: 4px;\n      }\n    </style>\n  </head>\n  <body>\n    <div id=\"root\"></div>\n  </body>\n</html>"
+            }
+          ]
+        },
+        {
+          "path": "index.tsx",
+          "generationType": 0,
+          "isDone": true,
+          "description": "React entry point.",
+          "diffs": [
+            {
+              "target": "",
+              "replacement": "import React from 'react';\nimport ReactDOM from 'react-dom/client';\nimport App from './App';\n\nconst rootElement = document.getElementById('root');\nif (!rootElement) {\n  throw new Error(\"Could not find root element to mount to\");\n}\n\nconst root = ReactDOM.createRoot(rootElement);\nroot.render(\n  <React.StrictMode>\n    <App />\n  </React.StrictMode>\n);"
+            }
+          ]
+        },
+        {
+          "path": "App.tsx",
+          "generationType": 0,
+          "isDone": true,
+          "description": "Main application component acting as the layout shell.",
+          "diffs": [
+            {
+              "target": "",
+              "replacement": "import React from 'react';\nimport CyberCamera from './components/CyberCamera';\n\nconst App: React.FC = () => {\n  return (\n    <div className=\"w-screen h-screen bg-black text-cyan-400 overflow-hidden relative\">\n      {/* Background Grid Effect */}\n      <div className=\"absolute inset-0 z-0 pointer-events-none opacity-20\" \n           style={{\n             backgroundImage: 'linear-gradient(rgba(0, 255, 255, 0.1) 1px, transparent 1px), linear-gradient(90deg, rgba(0, 255, 255, 0.1) 1px, transparent 1px)',\n             backgroundSize: '40px 40px'\n           }}\n      />\n      \n      {/* Vignette */}\n      <div className=\"absolute inset-0 z-10 pointer-events-none bg-[radial-gradient(circle_at_center,transparent_50%,rgba(0,0,0,0.8)_100%)]\" />\n\n      {/* Main Content */}\n      <div className=\"relative z-20 w-full h-full flex items-center justify-center p-4\">\n        <CyberCamera />\n      </div>\n    </div>\n  );\n};\n\nexport default App;"
+            }
+          ]
+        },
+        {
+          "path": "components/CyberCamera.tsx",
+          "generationType": 0,
+          "isDone": true,
+          "description": "Core component handling Camera feed, MediaPipe integration, and Canvas drawing.",
+          "diffs": [
+            {
+              "target": "",
+              "replacement": "import React, { useEffect, useRef, useState, useCallback } from 'react';\nimport { Hands, Results, HAND_CONNECTIONS } from '@mediapipe/hands';\nimport { Camera } from '@mediapipe/camera_utils';\nimport { drawConnectors, drawLandmarks } from '@mediapipe/drawing_utils';\nimport { Play, Pause, RefreshCw, Cpu, Activity } from 'lucide-react';\nimport { drawCyberHUD } from '../utils/cyberDraw';\n\nconst CyberCamera: React.FC = () => {\n  const videoRef = useRef<HTMLVideoElement>(null);\n  const canvasRef = useRef<HTMLCanvasElement>(null);\n  const [isActive, setIsActive] = useState(true);\n  const [isInitializing, setIsInitializing] = useState(true);\n  const [fps, setFps] = useState(0);\n  const [handCount, setHandCount] = useState(0);\n  \n  // FPS Calculation refs\n  const lastFrameTime = useRef<number>(0);\n  const frameCount = useRef<number>(0);\n  const lastFpsUpdate = useRef<number>(0);\n\n  // MediaPipe Refs to prevent closure staleness/re-initialization\n  const handsRef = useRef<Hands | null>(null);\n  const cameraRef = useRef<Camera | null>(null);\n\n  const onResults = useCallback((results: Results) => {\n    if (!canvasRef.current || !videoRef.current) return;\n\n    const canvas = canvasRef.current;\n    const ctx = canvas.getContext('2d');\n    if (!ctx) return;\n\n    const width = canvas.width;\n    const height = canvas.height;\n\n    // Clear and reset canvas\n    ctx.save();\n    ctx.clearRect(0, 0, width, height);\n    \n    // Draw the video frame\n    // We flip horizontally to match the mirror effect, consistent with the user's Python script\n    ctx.scale(-1, 1);\n    ctx.translate(-width, 0);\n    ctx.drawImage(results.image, 0, 0, width, height);\n    ctx.restore(); // Restore to normal coordinate system for drawing HUD/Overlays\n\n    // Calculate FPS\n    const now = performance.now();\n    frameCount.current++;\n    if (now - lastFpsUpdate.current >= 1000) {\n      setFps(Math.round((frameCount.current * 1000) / (now - lastFpsUpdate.current)));\n      frameCount.current = 0;\n      lastFpsUpdate.current = now;\n    }\n\n    // Draw Cyber HUD Elements\n    drawCyberHUD(ctx, width, height, results);\n    \n    // Update State for UI\n    if (results.multiHandLandmarks) {\n      setHandCount(results.multiHandLandmarks.length);\n    }\n  }, []);\n\n  useEffect(() => {\n    if (!videoRef.current || !canvasRef.current) return;\n\n    const hands = new Hands({\n      locateFile: (file) => {\n        return `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`;\n      },\n    });\n\n    hands.setOptions({\n      maxNumHands: 2,\n      modelComplexity: 1,\n      minDetectionConfidence: 0.8,\n      minTrackingConfidence: 0.8,\n    });\n\n    hands.onResults(onResults);\n    handsRef.current = hands;\n\n    if (videoRef.current) {\n      const camera = new Camera(videoRef.current, {\n        onFrame: async () => {\n          if (videoRef.current && handsRef.current && isActive) {\n            await handsRef.current.send({ image: videoRef.current });\n          }\n        },\n        width: 1280,\n        height: 720,\n      });\n      camera.start()\n        .then(() => setIsInitializing(false))\n        .catch(err => {\n          console.error(\"Camera failed to start\", err);\n          setIsInitializing(false);\n        });\n        \n      cameraRef.current = camera;\n    }\n\n    return () => {\n      hands.close();\n      if (cameraRef.current) {\n        cameraRef.current.stop();\n      }\n    };\n  }, [onResults, isActive]);\n\n  const toggleSystem = () => {\n    setIsActive(!isActive);\n  };\n\n  return (\n    <div className=\"relative w-full max-w-6xl aspect-video bg-gray-900 rounded-lg overflow-hidden border border-cyan-500/30 shadow-[0_0_50px_rgba(6,182,212,0.15)] group\">\n      {/* Hidden Video Source */}\n      <video\n        ref={videoRef}\n        className=\"hidden\"\n        playsInline\n      />\n\n      {/* Main Canvas Display */}\n      <canvas\n        ref={canvasRef}\n        width={1280}\n        height={720}\n        className=\"w-full h-full object-cover block\"\n      />\n\n      {/* Initialization Overlay */}\n      {isInitializing && (\n        <div className=\"absolute inset-0 flex flex-col items-center justify-center bg-black/90 z-50\">\n          <RefreshCw className=\"w-12 h-12 text-cyan-400 animate-spin mb-4\" />\n          <div className=\"text-cyan-400 text-xl tracking-widest animate-pulse\">INITIALIZING NEURAL LINK...</div>\n        </div>\n      )}\n\n      {/* HTML Overlay UI (Top Bar) */}\n      <div className=\"absolute top-0 left-0 w-full p-4 flex justify-between items-start pointer-events-none\">\n        <div className=\"flex flex-col gap-1\">\n          <div className=\"flex items-center gap-2\">\n             <Cpu className=\"w-5 h-5 text-cyan-400\" />\n             <h1 className=\"text-xl font-bold text-cyan-400 tracking-wider drop-shadow-[0_0_5px_rgba(6,182,212,0.8)]\">\n               CYBER SYSTEM <span className=\"text-xs align-top opacity-70\">v1.0</span>\n             </h1>\n          </div>\n          <div className=\"flex items-center gap-2 text-xs text-cyan-300/80\">\n            <span className={`inline-block w-2 h-2 rounded-full ${isActive ? 'bg-green-500 shadow-[0_0_8px_#22c55e]' : 'bg-red-500'}`}></span>\n            {isActive ? 'ONLINE' : 'STANDBY'}\n          </div>\n        </div>\n\n        <div className=\"flex flex-col items-end gap-1\">\n          <div className=\"text-xs text-cyan-500/70\">FPS: {fps}</div>\n          <div className=\"text-xs text-cyan-500/70\">HANDS: {handCount}</div>\n        </div>\n      </div>\n\n      {/* Scanning Line Animation */}\n      {isActive && (\n        <div className=\"absolute inset-0 pointer-events-none overflow-hidden opacity-30\">\n          <div className=\"w-full h-1 bg-cyan-400/50 blur-sm absolute animate-[scan_3s_ease-in-out_infinite]\" />\n        </div>\n      )}\n\n      {/* Controls */}\n      <div className=\"absolute bottom-6 left-1/2 -translate-x-1/2 flex gap-4 pointer-events-auto opacity-0 group-hover:opacity-100 transition-opacity duration-300\">\n        <button \n          onClick={toggleSystem}\n          className=\"bg-black/60 border border-cyan-500/50 hover:bg-cyan-500/20 text-cyan-400 px-6 py-2 rounded flex items-center gap-2 backdrop-blur-sm transition-all\"\n        >\n          {isActive ? <Pause size={18} /> : <Play size={18} />}\n          {isActive ? 'FREEZE' : 'RESUME'}\n        </button>\n      </div>\n      \n      {/* CSS for Scan Animation */}\n      <style>{`\n        @keyframes scan {\n          0% { top: 0%; opacity: 0; }\n          10% { opacity: 1; }\n          90% { opacity: 1; }\n          100% { top: 100%; opacity: 0; }\n        }\n      `}</style>\n    </div>\n  );\n};\n\nexport default CyberCamera;"
+            }
+          ]
+        },
+        {
+          "path": "utils/cyberDraw.ts",
+          "generationType": 0,
+          "isDone": true,
+          "description": "Drawing utilities to replicate the Python script's visual style on HTML5 Canvas.",
+          "diffs": [
+            {
+              "target": "",
+              "replacement": "import { Results, NormalizedLandmark, HAND_CONNECTIONS } from '@mediapipe/hands';\n\n// Constants for colors\nconst COLOR_PRIMARY = '#00FFFF'; // Cyan\nconst COLOR_SECONDARY = '#FF00FF'; // Magenta\nconst COLOR_ACCENT = '#00FF00'; // Green\nconst COLOR_WARNING = '#FFBF00'; // Amber/Gold from python script\n\n/**\n * Draws the Cyber HUD and Hand Landmarks\n */\nexport const drawCyberHUD = (\n  ctx: CanvasRenderingContext2D,\n  width: number,\n  height: number,\n  results: Results\n) => {\n  // 1. Draw Main Frame (The Python script rectangle)\n  ctx.strokeStyle = COLOR_WARNING;\n  ctx.lineWidth = 2;\n  const padding = 20;\n  ctx.strokeRect(padding, padding, width - padding * 2, height - padding * 2);\n\n  // 2. Draw Text Info (Replicating Python: cv2.putText)\n  ctx.font = 'bold 24px \"Share Tech Mono\", monospace';\n  ctx.fillStyle = COLOR_PRIMARY;\n  ctx.fillText('SYSTEM: ACTIVE', 40, 60);\n\n  ctx.font = 'bold 20px \"Share Tech Mono\", monospace';\n  ctx.fillStyle = COLOR_ACCENT;\n  ctx.fillText('SCANNER: READY', 40, 90);\n\n  // 3. Draw Corner Elements (Decorations)\n  ctx.lineWidth = 5;\n  ctx.strokeStyle = COLOR_SECONDARY;\n\n  // Top Left Corner Line\n  ctx.beginPath();\n  ctx.moveTo(20, 100);\n  ctx.lineTo(50, 100);\n  ctx.stroke();\n\n  // Bottom Right Corner Line\n  ctx.beginPath();\n  ctx.moveTo(width - 50, height - 100);\n  ctx.lineTo(width - 20, height - 100);\n  ctx.stroke();\n\n  // 4. Process Hands\n  if (results.multiHandLandmarks) {\n    for (const landmarks of results.multiHandLandmarks) {\n      drawCyberHand(ctx, landmarks, width, height);\n    }\n  }\n};\n\n/**\n * Draws a single hand with cyber styling\n */\nfunction drawCyberHand(\n  ctx: CanvasRenderingContext2D,\n  landmarks: NormalizedLandmark[],\n  width: number,\n  height: number\n) {\n  // Draw Connections (Bone structure) - Cyan\n  ctx.strokeStyle = COLOR_PRIMARY;\n  ctx.lineWidth = 2;\n  \n  // Note: We need to mirror the x coordinate because we mirrored the video feed context previously,\n  // BUT the onResults image is already drawn.\n  // Wait, in the main component we did ctx.scale(-1, 1). \n  // However, the landmarks from MediaPipe are normalized [0, 1].\n  // If we want to match the flipped video, we need to flip the X coordinate of the landmark manually: (1 - x).\n  \n  for (const connection of HAND_CONNECTIONS) {\n    const start = landmarks[connection[0]];\n    const end = landmarks[connection[1]];\n\n    const startX = (1 - start.x) * width;\n    const startY = start.y * height;\n    const endX = (1 - end.x) * width;\n    const endY = end.y * height;\n\n    ctx.beginPath();\n    ctx.moveTo(startX, startY);\n    ctx.lineTo(endX, endY);\n    ctx.stroke();\n  }\n\n  // Draw Landmarks (Joints) - Magenta\n  ctx.fillStyle = COLOR_SECONDARY;\n  for (const landmark of landmarks) {\n    const x = (1 - landmark.x) * width;\n    const y = landmark.y * height;\n\n    ctx.beginPath();\n    ctx.arc(x, y, 4, 0, 2 * Math.PI); // Radius 4 (slightly larger than python's 2 for visibility)\n    ctx.fill();\n  }\n\n  // 5. Target Lock on Index Finger Tip (Landmark 8)\n  const indexTip = landmarks[8];\n  const tipX = (1 - indexTip.x) * width;\n  const tipY = indexTip.y * height;\n\n  drawTargetLock(ctx, tipX, tipY);\n}\n\n/**\n * Draws the crosshair target lock at a specific position\n */\nfunction drawTargetLock(ctx: CanvasRenderingContext2D, x: number, y: number) {\n  const size = 30; // Length of crosshair lines\n  const radius = 20; // Radius of circle\n\n  // Crosshair - Red (0, 0, 255) in BGR is Red in RGB? No, (0,0,255) is Red in BGR.\n  // The user code: cv2.drawMarker(..., (0, 0, 255), ...) -> Red in BGR (OpenCV default).\n  // Wait, the user used `cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)` before processing,\n  // BUT `cv2.drawMarker` is usually called on BGR images before displaying if using standard imshow.\n  // However, let's stick to standard \"Red\" for target which is common.\n  // User code: (0, 0, 255) is RED in standard BGR OpenCV.\n  \n  ctx.strokeStyle = '#FF0000'; // Red\n  ctx.lineWidth = 2;\n  \n  // Cross\n  ctx.beginPath();\n  ctx.moveTo(x - size/2, y);\n  ctx.lineTo(x + size/2, y);\n  ctx.stroke();\n\n  ctx.beginPath();\n  ctx.moveTo(x, y - size/2);\n  ctx.lineTo(x, y + size/2);\n  ctx.stroke();\n\n  // Circle - Green (0, 255, 0)\n  ctx.strokeStyle = '#00FF00';\n  ctx.beginPath();\n  ctx.arc(x, y, radius, 0, 2 * Math.PI);\n  ctx.stroke();\n\n  // Extra: Add some text near the target for extra \"Cyber\" feel\n  ctx.fillStyle = '#00FF00';\n  ctx.font = '10px \"Share Tech Mono\"';\n  ctx.fillText(`x:${Math.round(x)} y:${Math.round(y)}`, x + 25, y - 25);\n}\n"
+            }
+          ]
+        }
+      ]
+    },
+    "createdTimestamp": {
+      "seconds": 1770822452,
+      "nanos": 551000000
+    },
+    "doneTimestamp": {
+      "seconds": 1770822453,
+      "nanos": 351000000
+    }
+  },
+  {
+    "id": 3,
+    "author": "user",
+    "payload": {
+      "type": "text",
+      "text": "Fix the following errors:\n\n```\nUncaught SyntaxError: The requested module '@mediapipe/hands' does not provide an export named 'HAND_CONNECTIONS'\n```",
+      "files": [],
+      "fileUploads": [],
+      "cssBlocks": [],
+      "cMarkNode": {}
+    },
+    "createdTimestamp": {
+      "seconds": 1770822510,
+      "nanos": 451000000
+    }
+  },
+  {
+    "id": 4,
+    "author": "model",
+    "payload": {
+      "type": "thinking",
+      "text": "**Troubleshooting Syntax Error**\n\nI'm currently investigating a syntax error stemming from the import of `@mediapipe/hands`. It seems the module isn't exporting 'HAND_CONNECTIONS' as expected. I suspect a potential incompatibility with the module's ES module structure when fetched via a CDN like `esm.sh`. I'm going to look deeper into the library or consider using a different method of module import to resolve this error.\n\n\n**Examining Library Structure**\n\nI've discovered that `HAND_CONNECTIONS` might not always be a direct named export, especially in bundled ES module environments, which is what `esm.sh` is trying to do. I'm now looking at potential alternatives: defining it manually, or checking if it's a property of the `Hands` object. The specific version in the import map, `0.4.1675469240`, should have it as a top-level export, which is curious, so I'm moving on to check `utils/cyberDraw`.\n\n\n**Defining Hand Connections**\n\nI've decided to define `HAND_CONNECTIONS` myself. It seems the import from `@mediapipe/hands` is unreliable. I've compiled the standard hand connections into a constant array, which I'll now incorporate directly into `cyberDraw.ts`. This sidesteps the import issue entirely.\n\n\n**Confirming Local Definition**\n\nI'm now confident that defining `HAND_CONNECTIONS` locally is the correct approach. I've double-checked the official repository and documentation to confirm that replicating the array directly is straightforward. I've also verified that the component `CyberCamera.tsx` doesn't actually need to import `HAND_CONNECTIONS` for its core rendering logic; it's only used within `drawCyberHUD`, which I'll update to use the locally defined constant. This simplifies the import structure significantly and bypasses the initial error. I will now integrate this local array in `utils/cyberDraw.ts` and update the dependent files as planned.\n\n\n**Refining Import Structure**\n\nI'm now streamlining the import structure based on how `HAND_CONNECTIONS` is actually used. After reviewing the code again, I've confirmed `drawCyberHUD` handles all hand connection drawing. I'm removing the unused `@mediapipe/drawing_utils` import and the `HAND_CONNECTIONS` import from `components/CyberCamera.tsx`. Next, I'll remove `HAND_CONNECTIONS` from `utils/cyberDraw.ts`, and integrate the local definition I have prepared to complete the refactor.\n\n\n**Verifying Hand Connections**\n\nI'm now cross-referencing my locally defined `HAND_CONNECTIONS` against reliable sources. I'm verifying the standard connections, specifically checking the palm connections. I'm confirming that the palm is represented by `5-9`, `9-13`, and `13-17`, and `0` connects to `17` as well, to make sure my array is correct, especially since the existing version used in Python, defined by `self.mp_hands.HAND_CONNECTIONS`, is known good.\n\n\n**Streamlining Import Statements**\n\nI'm now focusing on simplifying the import statements for clarity and efficiency. I've pinpointed unused imports, specifically `drawConnectors` and `drawLandmarks` from `@mediapipe/drawing_utils` in `CyberCamera.tsx`. I will clean up the imports in both files to only include what's necessary, removing the unneeded parts to prevent confusion. I'll also define `HAND_CONNECTIONS` locally as `[number, number][]`.\n\n\n**Confirming Hand Structure**\n\nI'm now integrating the `HAND_CONNECTIONS` constant, ensuring it's accessible within the `drawCyberHand` implementation. I've re-examined the code, confirming the need for the constant, and prepared the explicit array definition to be incorporated directly. I'm double-checking the hand connection array, cross-referencing to ensure completeness, especially the connection between the thumb and little finger and confirm the palm structure. I will clean up the import statements now.\n\n\n\n**Integrating Hand Connections**\n\nI'm now integrating the hand connection constant and simplifying related import statements. Specifically, I'm verifying the palm connections as 5->9, 9->13, 13->17, and 0->17, along with the fingertip connections. I'm also ensuring the correct structure for all joints and connections of the hands. I'm removing the unused import of `HAND_CONNECTIONS` from `components/CyberCamera.tsx`. Finally, I'll keep the constant local to `utils/cyberDraw.ts` as it's only used within `drawCyberHand`.\n\n\n**Simplifying Import Statements**\n\nI'm focusing on the import statements now. I've confirmed that `CyberCamera.tsx` doesn't use `HAND_CONNECTIONS`, so it's gone. In `utils/cyberDraw.ts`, I'm removing the import and defining the connections locally. Also, I've cleaned up `CyberCamera.tsx`, removing the unused drawing utility imports for a clearer structure. Finally, I've simplified the hand connections by defining the array inline as a local constant.\n\n\n",
+      "cMarkNode": {}
+    },
+    "createdTimestamp": {
+      "seconds": 1770822510,
+      "nanos": 451000000
+    },
+    "doneTimestamp": {
+      "seconds": 1770822558,
+      "nanos": 420000000
+    }
+  },
+  {
+    "id": 5,
+    "author": "model",
+    "payload": {
+      "type": "text",
+      "text": "To fix the `Uncaught SyntaxError: The requested module '@mediapipe/hands' does not provide an export named 'HAND_CONNECTIONS'` error, I will manually define the `HAND_CONNECTIONS` array in `utils/cyberDraw.ts` instead of importing it, as some ES module bundles do not export it directly. I will also clean up the unused imports in `components/CyberCamera.tsx`.\n\nHere are the changes:\n\n1.  **`utils/cyberDraw.ts`**: Remove `HAND_CONNECTIONS` from the import and define it locally as a constant array of index pairs.\n2.  **`components/CyberCamera.tsx`**: Remove the `HAND_CONNECTIONS` import and the unused imports from `@mediapipe/drawing_utils`.\n\n",
+      "cMarkNode": {}
+    },
+    "createdTimestamp": {
+      "seconds": 1770822558,
+      "nanos": 420000000
+    },
+    "doneTimestamp": {
+      "seconds": 1770822558,
+      "nanos": 559000000
+    }
+  },
+  {
+    "id": 6,
+    "author": "model",
+    "payload": {
+      "type": "generationTable",
+      "entries": [
+        {
+          "path": "utils/cyberDraw.ts",
+          "generationType": 1,
+          "isDone": true,
+          "description": "Remove HAND_CONNECTIONS import and define it locally to fix SyntaxError.",
+          "diffs": [
+            {
+              "target": "",
+              "replacement": "import { Results, NormalizedLandmark } from '@mediapipe/hands';\n\n// Constants for colors\nconst COLOR_PRIMARY = '#00FFFF'; // Cyan\nconst COLOR_SECONDARY = '#FF00FF'; // Magenta\nconst COLOR_ACCENT = '#00FF00'; // Green\nconst COLOR_WARNING = '#FFBF00'; // Amber/Gold from python script\n\n// Manually define connections to avoid import errors from ESM bundles\nconst HAND_CONNECTIONS = [\n  [0, 1], [1, 2], [2, 3], [3, 4],\n  [0, 5], [5, 6], [6, 7], [7, 8],\n  [5, 9], [9, 10], [10, 11], [11, 12],\n  [9, 13], [13, 14], [14, 15], [15, 16],\n  [13, 17], [0, 17], [17, 18], [18, 19], [19, 20]\n];\n\n/**\n * Draws the Cyber HUD and Hand Landmarks\n */\nexport const drawCyberHUD = (\n  ctx: CanvasRenderingContext2D,\n  width: number,\n  height: number,\n  results: Results\n) => {\n  // 1. Draw Main Frame (The Python script rectangle)\n  ctx.strokeStyle = COLOR_WARNING;\n  ctx.lineWidth = 2;\n  const padding = 20;\n  ctx.strokeRect(padding, padding, width - padding * 2, height - padding * 2);\n\n  // 2. Draw Text Info (Replicating Python: cv2.putText)\n  ctx.font = 'bold 24px \"Share Tech Mono\", monospace';\n  ctx.fillStyle = COLOR_PRIMARY;\n  ctx.fillText('SYSTEM: ACTIVE', 40, 60);\n\n  ctx.font = 'bold 20px \"Share Tech Mono\", monospace';\n  ctx.fillStyle = COLOR_ACCENT;\n  ctx.fillText('SCANNER: READY', 40, 90);\n\n  // 3. Draw Corner Elements (Decorations)\n  ctx.lineWidth = 5;\n  ctx.strokeStyle = COLOR_SECONDARY;\n\n  // Top Left Corner Line\n  ctx.beginPath();\n  ctx.moveTo(20, 100);\n  ctx.lineTo(50, 100);\n  ctx.stroke();\n\n  // Bottom Right Corner Line\n  ctx.beginPath();\n  ctx.moveTo(width - 50, height - 100);\n  ctx.lineTo(width - 20, height - 100);\n  ctx.stroke();\n\n  // 4. Process Hands\n  if (results.multiHandLandmarks) {\n    for (const landmarks of results.multiHandLandmarks) {\n      drawCyberHand(ctx, landmarks, width, height);\n    }\n  }\n};\n\n/**\n * Draws a single hand with cyber styling\n */\nfunction drawCyberHand(\n  ctx: CanvasRenderingContext2D,\n  landmarks: NormalizedLandmark[],\n  width: number,\n  height: number\n) {\n  // Draw Connections (Bone structure) - Cyan\n  ctx.strokeStyle = COLOR_PRIMARY;\n  ctx.lineWidth = 2;\n  \n  // Note: We need to mirror the x coordinate because we mirrored the video feed context previously,\n  // BUT the onResults image is already drawn.\n  // Wait, in the main component we did ctx.scale(-1, 1). \n  // However, the landmarks from MediaPipe are normalized [0, 1].\n  // If we want to match the flipped video, we need to flip the X coordinate of the landmark manually: (1 - x).\n  \n  for (const connection of HAND_CONNECTIONS) {\n    const start = landmarks[connection[0]];\n    const end = landmarks[connection[1]];\n\n    const startX = (1 - start.x) * width;\n    const startY = start.y * height;\n    const endX = (1 - end.x) * width;\n    const endY = end.y * height;\n\n    ctx.beginPath();\n    ctx.moveTo(startX, startY);\n    ctx.lineTo(endX, endY);\n    ctx.stroke();\n  }\n\n  // Draw Landmarks (Joints) - Magenta\n  ctx.fillStyle = COLOR_SECONDARY;\n  for (const landmark of landmarks) {\n    const x = (1 - landmark.x) * width;\n    const y = landmark.y * height;\n\n    ctx.beginPath();\n    ctx.arc(x, y, 4, 0, 2 * Math.PI); // Radius 4 (slightly larger than python's 2 for visibility)\n    ctx.fill();\n  }\n\n  // 5. Target Lock on Index Finger Tip (Landmark 8)\n  const indexTip = landmarks[8];\n  const tipX = (1 - indexTip.x) * width;\n  const tipY = indexTip.y * height;\n\n  drawTargetLock(ctx, tipX, tipY);\n}\n\n/**\n * Draws the crosshair target lock at a specific position\n */\nfunction drawTargetLock(ctx: CanvasRenderingContext2D, x: number, y: number) {\n  const size = 30; // Length of crosshair lines\n  const radius = 20; // Radius of circle\n\n  // Crosshair - Red\n  ctx.strokeStyle = '#FF0000'; // Red\n  ctx.lineWidth = 2;\n  \n  // Cross\n  ctx.beginPath();\n  ctx.moveTo(x - size/2, y);\n  ctx.lineTo(x + size/2, y);\n  ctx.stroke();\n\n  ctx.beginPath();\n  ctx.moveTo(x, y - size/2);\n  ctx.lineTo(x, y + size/2);\n  ctx.stroke();\n\n  // Circle - Green (0, 255, 0)\n  ctx.strokeStyle = '#00FF00';\n  ctx.beginPath();\n  ctx.arc(x, y, radius, 0, 2 * Math.PI);\n  ctx.stroke();\n\n  // Extra: Add some text near the target for extra \"Cyber\" feel\n  ctx.fillStyle = '#00FF00';\n  ctx.font = '10px \"Share Tech Mono\"';\n  ctx.fillText(`x:${Math.round(x)} y:${Math.round(y)}`, x + 25, y - 25);\n}"
+            }
+          ]
+        },
+        {
+          "path": "components/CyberCamera.tsx",
+          "generationType": 1,
+          "isDone": true,
+          "description": "Clean up unused imports (HAND_CONNECTIONS, drawConnectors, drawLandmarks).",
+          "diffs": [
+            {
+              "target": "",
+              "replacement": "import React, { useEffect, useRef, useState, useCallback } from 'react';\nimport { Hands, Results } from '@mediapipe/hands';\nimport { Camera } from '@mediapipe/camera_utils';\nimport { Play, Pause, RefreshCw, Cpu, Activity } from 'lucide-react';\nimport { drawCyberHUD } from '../utils/cyberDraw';\n\nconst CyberCamera: React.FC = () => {\n  const videoRef = useRef<HTMLVideoElement>(null);\n  const canvasRef = useRef<HTMLCanvasElement>(null);\n  const [isActive, setIsActive] = useState(true);\n  const [isInitializing, setIsInitializing] = useState(true);\n  const [fps, setFps] = useState(0);\n  const [handCount, setHandCount] = useState(0);\n  \n  // FPS Calculation refs\n  const lastFrameTime = useRef<number>(0);\n  const frameCount = useRef<number>(0);\n  const lastFpsUpdate = useRef<number>(0);\n\n  // MediaPipe Refs to prevent closure staleness/re-initialization\n  const handsRef = useRef<Hands | null>(null);\n  const cameraRef = useRef<Camera | null>(null);\n\n  const onResults = useCallback((results: Results) => {\n    if (!canvasRef.current || !videoRef.current) return;\n\n    const canvas = canvasRef.current;\n    const ctx = canvas.getContext('2d');\n    if (!ctx) return;\n\n    const width = canvas.width;\n    const height = canvas.height;\n\n    // Clear and reset canvas\n    ctx.save();\n    ctx.clearRect(0, 0, width, height);\n    \n    // Draw the video frame\n    // We flip horizontally to match the mirror effect, consistent with the user's Python script\n    ctx.scale(-1, 1);\n    ctx.translate(-width, 0);\n    ctx.drawImage(results.image, 0, 0, width, height);\n    ctx.restore(); // Restore to normal coordinate system for drawing HUD/Overlays\n\n    // Calculate FPS\n    const now = performance.now();\n    frameCount.current++;\n    if (now - lastFpsUpdate.current >= 1000) {\n      setFps(Math.round((frameCount.current * 1000) / (now - lastFpsUpdate.current)));\n      frameCount.current = 0;\n      lastFpsUpdate.current = now;\n    }\n\n    // Draw Cyber HUD Elements\n    drawCyberHUD(ctx, width, height, results);\n    \n    // Update State for UI\n    if (results.multiHandLandmarks) {\n      setHandCount(results.multiHandLandmarks.length);\n    }\n  }, []);\n\n  useEffect(() => {\n    if (!videoRef.current || !canvasRef.current) return;\n\n    const hands = new Hands({\n      locateFile: (file) => {\n        return `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`;\n      },\n    });\n\n    hands.setOptions({\n      maxNumHands: 2,\n      modelComplexity: 1,\n      minDetectionConfidence: 0.8,\n      minTrackingConfidence: 0.8,\n    });\n\n    hands.onResults(onResults);\n    handsRef.current = hands;\n\n    if (videoRef.current) {\n      const camera = new Camera(videoRef.current, {\n        onFrame: async () => {\n          if (videoRef.current && handsRef.current && isActive) {\n            await handsRef.current.send({ image: videoRef.current });\n          }\n        },\n        width: 1280,\n        height: 720,\n      });\n      camera.start()\n        .then(() => setIsInitializing(false))\n        .catch(err => {\n          console.error(\"Camera failed to start\", err);\n          setIsInitializing(false);\n        });\n        \n      cameraRef.current = camera;\n    }\n\n    return () => {\n      hands.close();\n      if (cameraRef.current) {\n        cameraRef.current.stop();\n      }\n    };\n  }, [onResults, isActive]);\n\n  const toggleSystem = () => {\n    setIsActive(!isActive);\n  };\n\n  return (\n    <div className=\"relative w-full max-w-6xl aspect-video bg-gray-900 rounded-lg overflow-hidden border border-cyan-500/30 shadow-[0_0_50px_rgba(6,182,212,0.15)] group\">\n      {/* Hidden Video Source */}\n      <video\n        ref={videoRef}\n        className=\"hidden\"\n        playsInline\n      />\n\n      {/* Main Canvas Display */}\n      <canvas\n        ref={canvasRef}\n        width={1280}\n        height={720}\n        className=\"w-full h-full object-cover block\"\n      />\n\n      {/* Initialization Overlay */}\n      {isInitializing && (\n        <div className=\"absolute inset-0 flex flex-col items-center justify-center bg-black/90 z-50\">\n          <RefreshCw className=\"w-12 h-12 text-cyan-400 animate-spin mb-4\" />\n          <div className=\"text-cyan-400 text-xl tracking-widest animate-pulse\">INITIALIZING NEURAL LINK...</div>\n        </div>\n      )}\n\n      {/* HTML Overlay UI (Top Bar) */}\n      <div className=\"absolute top-0 left-0 w-full p-4 flex justify-between items-start pointer-events-none\">\n        <div className=\"flex flex-col gap-1\">\n          <div className=\"flex items-center gap-2\">\n             <Cpu className=\"w-5 h-5 text-cyan-400\" />\n             <h1 className=\"text-xl font-bold text-cyan-400 tracking-wider drop-shadow-[0_0_5px_rgba(6,182,212,0.8)]\">\n               CYBER SYSTEM <span className=\"text-xs align-top opacity-70\">v1.0</span>\n             </h1>\n          </div>\n          <div className=\"flex items-center gap-2 text-xs text-cyan-300/80\">\n            <span className={`inline-block w-2 h-2 rounded-full ${isActive ? 'bg-green-500 shadow-[0_0_8px_#22c55e]' : 'bg-red-500'}`}></span>\n            {isActive ? 'ONLINE' : 'STANDBY'}\n          </div>\n        </div>\n\n        <div className=\"flex flex-col items-end gap-1\">\n          <div className=\"text-xs text-cyan-500/70\">FPS: {fps}</div>\n          <div className=\"text-xs text-cyan-500/70\">HANDS: {handCount}</div>\n        </div>\n      </div>\n\n      {/* Scanning Line Animation */}\n      {isActive && (\n        <div className=\"absolute inset-0 pointer-events-none overflow-hidden opacity-30\">\n          <div className=\"w-full h-1 bg-cyan-400/50 blur-sm absolute animate-[scan_3s_ease-in-out_infinite]\" />\n        </div>\n      )}\n\n      {/* Controls */}\n      <div className=\"absolute bottom-6 left-1/2 -translate-x-1/2 flex gap-4 pointer-events-auto opacity-0 group-hover:opacity-100 transition-opacity duration-300\">\n        <button \n          onClick={toggleSystem}\n          className=\"bg-black/60 border border-cyan-500/50 hover:bg-cyan-500/20 text-cyan-400 px-6 py-2 rounded flex items-center gap-2 backdrop-blur-sm transition-all\"\n        >\n          {isActive ? <Pause size={18} /> : <Play size={18} />}\n          {isActive ? 'FREEZE' : 'RESUME'}\n        </button>\n      </div>\n      \n      {/* CSS for Scan Animation */}\n      <style>{`\n        @keyframes scan {\n          0% { top: 0%; opacity: 0; }\n          10% { opacity: 1; }\n          90% { opacity: 1; }\n          100% { top: 100%; opacity: 0; }\n        }\n      `}</style>\n    </div>\n  );\n};\n\nexport default CyberCamera;"
+            }
+          ]
+        }
+      ]
+    },
+    "createdTimestamp": {
+      "seconds": 1770822560,
+      "nanos": 193000000
+    },
+    "doneTimestamp": {
+      "seconds": 1770822573,
+      "nanos": 452000000
+    }
+  },
+  {
+    "id": 7,
+    "author": "user",
+    "payload": {
+      "type": "text",
+      "text": "Fix the following errors:\n\n```\nUncaught SyntaxError: The requested module '@mediapipe/camera_utils' does not provide an export named 'Camera'\n```",
+      "files": [],
+      "fileUploads": [],
+      "cssBlocks": [],
+      "cMarkNode": {}
+    },
+    "createdTimestamp": {
+      "seconds": 1770822634,
+      "nanos": 801000000
+    }
+  },
+  {
+    "id": 8,
+    "author": "model",
+    "payload": {
+      "type": "thinking",
+      "text": "**Analyzing Import Failures**\n\nI've pinpointed a syntax error stemming from an incorrect import statement. It seems the `@mediapipe/camera_utils` module, accessed via `esm.sh`, doesn't export the `Camera` class in the manner I'm trying to use it. Now I need to explore alternative methods for importing or accessing the `Camera` functionality to resolve this issue.\n\n\n**Investigating Camera Module Access**\n\nI've discovered that while `@mediapipe/camera_utils`'s TypeScript definitions declare a `Camera` named export, the compiled JavaScript bundle might not export it in the same manner when used directly via `esm.sh`. This hints at a discrepancy between the type definitions and the actual runtime behavior of the module. I'm checking the bundle structure and import map for clues on how the `Camera` functionality is actually exposed. I am also considering a way to get camera frames directly, potentially bypassing the utility altogether.\n\n\n**Implementing Custom Camera Loop**\n\nI'm now ditching the problematic MediaPipe utility. My plan involves a custom `requestAnimationFrame` loop within a `useEffect` in `CyberCamera.tsx`. I'll directly use `navigator.mediaDevices.getUserMedia` for camera access, bypassing the `@mediapipe/camera_utils` dependency entirely. This approach should offer more control over the frame handling and avoid these import inconsistencies. I'm focusing on ensuring frames are sent to the `Hands` solution reliably when the component is active.\n\n\n**Crafting Manual Camera Loop**\n\nI'm now outlining the steps for a manual camera loop within `CyberCamera.tsx`. First, I'll leverage `navigator.mediaDevices.getUserMedia` for stream access, assigning it to `videoRef.current.srcObject`. The `onloadedmetadata` event will signal readiness, and then I'll launch a `requestAnimationFrame` loop. Inside, I'll check for readiness and send frames to `handsRef.current` using `handsRef.current.send({ image: videoRef.current })`, repeating this process. I'll clean up the `index.html` import map. I will remove the `Camera` class, as that is the cause of the problem.\n\n\n**Implementing Camera Loop Refinement**\n\nI'm now implementing the refined approach: I'm removing the Camera import and adding the logic to use `getUserMedia` directly within the `useEffect` hook. I'm also adding a `requestAnimationFrame` loop, ensuring that I only process frames when the component is active. I'm carefully managing the video stream and plan to use the `sendFrame` callback to handle frame sending. The `index.html` import map will also be updated.\n\n\n**Refining Frame Sending**\n\nI've got the `sendFrame` function refined. Inside, I'm checking `video.readyState` before attempting to send the frame to `handsRef.current`. I've added a `try...catch` block to handle potential errors during frame processing, logging any exceptions. The `requestAnimationFrame` call is now properly within the `sendFrame` callback to ensure it's continuously running as long as the component is active. I am also initializing the camera inside a try/catch block.\n\n\n**Refactoring Camera Loop**\n\nI've realized a critical flaw: my `useEffect`'s dependency on `sendFrame` and implicitly `isActive` causes unnecessary re-initialization of the camera and hands model on state changes, causing flickering. I'm now exploring approaches to decouple the loop from `isActive`. I can keep the loop running and check the `isActive` state inside, or use a ref for `isActive`, to avoid re-rendering the effect. I need to make sure the loop is only active when needed.\n\n\n\n**Restructuring Camera Initialization**\n\nMy focus has shifted to refactoring the camera setup within `CyberCamera.tsx`. I've implemented a `useRef` to track `isActive` without triggering re-renders in my camera loop. Now, I'm separating the `Hands` initialization into a dedicated `useEffect` to avoid unnecessary reloads, and isolating the camera stream setup into its own effect. The plan is to create separate effects for `Hands` initialization and camera stream, while employing a ref for managing the animation loop. This structure aims to optimize resource usage and prevent flickering during state changes. I'll test it out and move forward.\n\n\n**Optimizing Camera Frame Processing**\n\nI've refined the `processFrame` function to run continuously with `requestAnimationFrame`, only sending frames to `handsRef.current` if `isActiveRef.current` is true, avoiding re-initialization. I've ensured `videoRef.current.readyState` is checked before frame processing for robustness. The camera is now initialized within a `try...catch` block. I need to test that everything is working properly.\n\n\n\n",
+      "cMarkNode": {}
+    },
+    "createdTimestamp": {
+      "seconds": 1770822634,
+      "nanos": 801000000
+    },
+    "doneTimestamp": {
+      "seconds": 1770822661,
+      "nanos": 921000000
+    }
+  },
+  {
+    "id": 9,
+    "author": "model",
+    "payload": {
+      "type": "text",
+      "text": "To fix the `Uncaught SyntaxError` related to `@mediapipe/camera_utils`, I will remove the dependency on that package and implement the camera frame processing loop manually using the native `requestAnimationFrame` and `navigator.mediaDevices.getUserMedia` APIs. This avoids the import issue entirely and provides a standard way to handle video streams in React.\n\nI will update `components/CyberCamera.tsx` to implement this logic and update `index.html` to remove the unused import map entry.\n\n",
+      "cMarkNode": {}
+    },
+    "createdTimestamp": {
+      "seconds": 1770822661,
+      "nanos": 921000000
+    },
+    "doneTimestamp": {
+      "seconds": 1770822662,
+      "nanos": 20000000
+    }
+  },
+  {
+    "id": 10,
+    "author": "model",
+    "payload": {
+      "type": "generationTable",
+      "entries": [
+        {
+          "path": "components/CyberCamera.tsx",
+          "generationType": 1,
+          "isDone": true,
+          "description": "Replace MediaPipe Camera Utils with native getUserMedia and requestAnimationFrame loop to fix import error.",
+          "diffs": [
+            {
+              "target": "",
+              "replacement": "import React, { useEffect, useRef, useState, useCallback } from 'react';\nimport { Hands, Results } from '@mediapipe/hands';\nimport { Play, Pause, RefreshCw, Cpu } from 'lucide-react';\nimport { drawCyberHUD } from '../utils/cyberDraw';\n\nconst CyberCamera: React.FC = () => {\n  const videoRef = useRef<HTMLVideoElement>(null);\n  const canvasRef = useRef<HTMLCanvasElement>(null);\n  const [isActive, setIsActive] = useState(true);\n  const [isInitializing, setIsInitializing] = useState(true);\n  const [fps, setFps] = useState(0);\n  const [handCount, setHandCount] = useState(0);\n  \n  // FPS Calculation refs\n  const frameCount = useRef<number>(0);\n  const lastFpsUpdate = useRef<number>(0);\n\n  // Refs for loop control\n  const requestRef = useRef<number>(0);\n  const handsRef = useRef<Hands | null>(null);\n  const isActiveRef = useRef(isActive);\n\n  // Update ref when state changes so the loop can access latest state without restarting\n  useEffect(() => {\n    isActiveRef.current = isActive;\n  }, [isActive]);\n\n  const onResults = useCallback((results: Results) => {\n    if (!canvasRef.current || !videoRef.current) return;\n\n    const canvas = canvasRef.current;\n    const ctx = canvas.getContext('2d');\n    if (!ctx) return;\n\n    const width = canvas.width;\n    const height = canvas.height;\n\n    // Clear and reset canvas\n    ctx.save();\n    ctx.clearRect(0, 0, width, height);\n    \n    // Draw the video frame\n    // We flip horizontally to match the mirror effect\n    ctx.scale(-1, 1);\n    ctx.translate(-width, 0);\n    ctx.drawImage(results.image, 0, 0, width, height);\n    ctx.restore(); \n\n    // Calculate FPS\n    const now = performance.now();\n    frameCount.current++;\n    if (now - lastFpsUpdate.current >= 1000) {\n      setFps(Math.round((frameCount.current * 1000) / (now - lastFpsUpdate.current)));\n      frameCount.current = 0;\n      lastFpsUpdate.current = now;\n    }\n\n    // Draw Cyber HUD Elements\n    drawCyberHUD(ctx, width, height, results);\n    \n    // Update State for UI\n    if (results.multiHandLandmarks) {\n      setHandCount(results.multiHandLandmarks.length);\n    }\n  }, []);\n\n  useEffect(() => {\n    if (!videoRef.current || !canvasRef.current) return;\n\n    // Initialize MediaPipe Hands\n    const hands = new Hands({\n      locateFile: (file) => {\n        return `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`;\n      },\n    });\n\n    hands.setOptions({\n      maxNumHands: 2,\n      modelComplexity: 1,\n      minDetectionConfidence: 0.8,\n      minTrackingConfidence: 0.8,\n    });\n\n    hands.onResults(onResults);\n    handsRef.current = hands;\n\n    // Start Camera Stream manually\n    let stream: MediaStream | null = null;\n\n    const processFrame = async () => {\n        if (videoRef.current && handsRef.current) {\n            // Only send to MediaPipe if active and video is ready\n            if (isActiveRef.current && videoRef.current.readyState >= 2) {\n                try {\n                    await handsRef.current.send({ image: videoRef.current });\n                } catch (error) {\n                    console.error(\"MediaPipe error:\", error);\n                }\n            } else if (!isActiveRef.current && videoRef.current.readyState >= 2) {\n                // If paused, we still want to draw the video feed (without hands overlay updates)\n                // or we could just show the last frame. \n                // To keep the 'video' visible but 'processing' paused, we manually draw the video to canvas here\n                // bypassing onResults. However, onResults handles the drawing. \n                // A simple approach: Do nothing, the canvas holds the last frame.\n                // Or: continue to call send() but maybe the hands lib is overhead?\n                // For simplicity, we just loop.\n            }\n        }\n        requestRef.current = requestAnimationFrame(processFrame);\n    };\n\n    const initCamera = async () => {\n        try {\n            stream = await navigator.mediaDevices.getUserMedia({\n                video: {\n                    width: { ideal: 1280 },\n                    height: { ideal: 720 },\n                    facingMode: 'user'\n                }\n            });\n\n            if (videoRef.current) {\n                videoRef.current.srcObject = stream;\n                // Wait for metadata to load before starting loop\n                videoRef.current.onloadedmetadata = async () => {\n                    await videoRef.current?.play();\n                    setIsInitializing(false);\n                    requestRef.current = requestAnimationFrame(processFrame);\n                };\n            }\n        } catch (err) {\n            console.error(\"Failed to acquire camera feed:\", err);\n            setIsInitializing(false);\n        }\n    };\n\n    initCamera();\n\n    return () => {\n        hands.close();\n        if (requestRef.current) {\n            cancelAnimationFrame(requestRef.current);\n        }\n        if (stream) {\n            stream.getTracks().forEach(track => track.stop());\n        }\n    };\n  }, [onResults]); \n\n  const toggleSystem = () => {\n    setIsActive(!isActive);\n  };\n\n  return (\n    <div className=\"relative w-full max-w-6xl aspect-video bg-gray-900 rounded-lg overflow-hidden border border-cyan-500/30 shadow-[0_0_50px_rgba(6,182,212,0.15)] group\">\n      {/* Hidden Video Source */}\n      <video\n        ref={videoRef}\n        className=\"hidden\"\n        playsInline\n        muted\n      />\n\n      {/* Main Canvas Display */}\n      <canvas\n        ref={canvasRef}\n        width={1280}\n        height={720}\n        className=\"w-full h-full object-cover block\"\n      />\n\n      {/* Initialization Overlay */}\n      {isInitializing && (\n        <div className=\"absolute inset-0 flex flex-col items-center justify-center bg-black/90 z-50\">\n          <RefreshCw className=\"w-12 h-12 text-cyan-400 animate-spin mb-4\" />\n          <div className=\"text-cyan-400 text-xl tracking-widest animate-pulse\">INITIALIZING NEURAL LINK...</div>\n        </div>\n      )}\n\n      {/* HTML Overlay UI (Top Bar) */}\n      <div className=\"absolute top-0 left-0 w-full p-4 flex justify-between items-start pointer-events-none\">\n        <div className=\"flex flex-col gap-1\">\n          <div className=\"flex items-center gap-2\">\n             <Cpu className=\"w-5 h-5 text-cyan-400\" />\n             <h1 className=\"text-xl font-bold text-cyan-400 tracking-wider drop-shadow-[0_0_5px_rgba(6,182,212,0.8)]\">\n               CYBER SYSTEM <span className=\"text-xs align-top opacity-70\">v1.0</span>\n             </h1>\n          </div>\n          <div className=\"flex items-center gap-2 text-xs text-cyan-300/80\">\n            <span className={`inline-block w-2 h-2 rounded-full ${isActive ? 'bg-green-500 shadow-[0_0_8px_#22c55e]' : 'bg-red-500'}`}></span>\n            {isActive ? 'ONLINE' : 'STANDBY'}\n          </div>\n        </div>\n\n        <div className=\"flex flex-col items-end gap-1\">\n          <div className=\"text-xs text-cyan-500/70\">FPS: {fps}</div>\n          <div className=\"text-xs text-cyan-500/70\">HANDS: {handCount}</div>\n        </div>\n      </div>\n\n      {/* Scanning Line Animation */}\n      {isActive && (\n        <div className=\"absolute inset-0 pointer-events-none overflow-hidden opacity-30\">\n          <div className=\"w-full h-1 bg-cyan-400/50 blur-sm absolute animate-[scan_3s_ease-in-out_infinite]\" />\n        </div>\n      )}\n\n      {/* Controls */}\n      <div className=\"absolute bottom-6 left-1/2 -translate-x-1/2 flex gap-4 pointer-events-auto opacity-0 group-hover:opacity-100 transition-opacity duration-300\">\n        <button \n          onClick={toggleSystem}\n          className=\"bg-black/60 border border-cyan-500/50 hover:bg-cyan-500/20 text-cyan-400 px-6 py-2 rounded flex items-center gap-2 backdrop-blur-sm transition-all\"\n        >\n          {isActive ? <Pause size={18} /> : <Play size={18} />}\n          {isActive ? 'FREEZE' : 'RESUME'}\n        </button>\n      </div>\n      \n      {/* CSS for Scan Animation */}\n      <style>{`\n        @keyframes scan {\n          0% { top: 0%; opacity: 0; }\n          10% { opacity: 1; }\n          90% { opacity: 1; }\n          100% { top: 100%; opacity: 0; }\n        }\n      `}</style>\n    </div>\n  );\n};\n\nexport default CyberCamera;"
+            }
+          ]
+        },
+        {
+          "path": "index.html",
+          "generationType": 1,
+          "isDone": true,
+          "description": "Remove unused @mediapipe/camera_utils from import map.",
+          "diffs": [
+            {
+              "target": "",
+              "replacement": "<!DOCTYPE html>\n<html lang=\"en\">\n  <head>\n    <meta charset=\"utf-8\" />\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1, maximum-scale=1, user-scalable=0\" />\n    <title>CyberHand System</title>\n    <script src=\"https://cdn.tailwindcss.com\"></script>\n    <link href=\"https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap\" rel=\"stylesheet\">\n    <style>\n      body {\n        background-color: #000;\n        margin: 0;\n        padding: 0;\n        font-family: 'Share Tech Mono', monospace;\n        overflow: hidden;\n      }\n      /* Custom scrollbar for cyber aesthetic */\n      ::-webkit-scrollbar {\n        width: 8px;\n      }\n      ::-webkit-scrollbar-track {\n        background: #0f172a;\n      }\n      ::-webkit-scrollbar-thumb {\n        background: #06b6d4;\n        border-radius: 4px;\n      }\n    </style>\n  <script type=\"importmap\">\n{\n  \"imports\": {\n    \"lucide-react\": \"https://esm.sh/lucide-react@^0.563.0\",\n    \"react-dom/\": \"https://esm.sh/react-dom@^19.2.4/\",\n    \"react/\": \"https://esm.sh/react@^19.2.4/\",\n    \"react\": \"https://esm.sh/react@^19.2.4\",\n    \"@mediapipe/hands\": \"https://esm.sh/@mediapipe/hands@^0.4.1675469240\",\n    \"@mediapipe/drawing_utils\": \"https://esm.sh/@mediapipe/drawing_utils@^0.3.1675466124\"\n  }\n}\n</script>\n</head>\n  <body>\n    <div id=\"root\"></div>\n  </body>\n</html>"
+            }
+          ]
+        }
+      ]
+    },
+    "createdTimestamp": {
+      "seconds": 1770822662,
+      "nanos": 966000000
+    },
+    "doneTimestamp": {
+      "seconds": 1770822682,
+      "nanos": 635000000
+    }
+  },
+  {
+    "id": 11,
+    "author": "user",
+    "payload": {
+      "type": "text",
+      "text": "import React, { useEffect, useRef } from 'react';\nimport { Hands, HAND_CONNECTIONS } from '@mediapipe/hands';\nimport { drawConnectors, drawLandmarks } from '@mediapipe/drawing_utils';\n\nconst CyberHandSystem: React.FC = () => {\n  const videoRef = useRef<HTMLVideoElement>(null);\n  const canvasRef = useRef<HTMLCanvasElement>(null);\n\n  useEffect(() => {\n    const videoElement = videoRef.current;\n    const canvasElement = canvasRef.current;\n    if (!videoElement || !canvasElement) return;\n\n    const canvasCtx = canvasElement.getContext('2d');\n    if (!canvasCtx) return;\n\n    // 1. Hands (Qo'lni aniqlash) sozlamalari\n    const hands = new Hands({\n      locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`,\n    });\n\n    hands.setOptions({\n      maxNumHands: 2,\n      modelComplexity: 1,\n      minDetectionConfidence: 0.7,\n      minTrackingConfidence: 0.7,\n    });\n\n    // 2. Natijani chizish (Cyber Design)\n    hands.onResults((results) => {\n      canvasCtx.save();\n      canvasCtx.clearRect(0, 0, canvasElement.width, canvasElement.height);\n      \n      // Kamerani orqa fonga chizamiz\n      canvasCtx.drawImage(results.image, 0, 0, canvasElement.width, canvasElement.height);\n\n      if (results.multiHandLandmarks) {\n        for (const landmarks of results.multiHandLandmarks) {\n          // Kiber uslubdagi chiziqlar (Neon moviy)\n          drawConnectors(canvasCtx, landmarks, HAND_CONNECTIONS, {\n            color: '#00FFFF',\n            lineWidth: 2,\n          });\n          \n          // Bo'g'inlar (Neon qizil/pushti)\n          drawLandmarks(canvasCtx, landmarks, {\n            color: '#FF00FF',\n            lineWidth: 1,\n            radius: 3,\n          });\n\n          // Barmoq uchi (Target Lock) effekti\n          const indexFingerTip = landmarks[8];\n          canvasCtx.beginPath();\n          canvasCtx.arc(indexFingerTip.x * canvasElement.width, indexFingerTip.y * canvasElement.height, 15, 0, 2 * Math.PI);\n          canvasCtx.strokeStyle = '#00FF00';\n          canvasCtx.lineWidth = 3;\n          canvasCtx.stroke();\n        }\n      }\n      \n      // HUD (Kiber interfeys elementlari)\n      canvasCtx.strokeStyle = '#00FFFF';\n      canvasCtx.strokeRect(20, 20, canvasElement.width - 40, canvasElement.height - 40);\n      canvasCtx.fillStyle = '#00FFFF';\n      canvasCtx.font = '16px Monospace';\n      canvasCtx.fillText('SYSTEM: ACTIVE', 40, 50);\n      canvasCtx.fillText('SCANNING FOR GESTURES...', 40, 75);\n      \n      canvasCtx.restore();\n    });\n\n    // 3. Kamerani yoqish (Hato bermaydigan usul)\n    const startCamera = async () => {\n      try {\n        const stream = await navigator.mediaDevices.getUserMedia({\n          video: { width: 1280, height: 720 },\n        });\n        videoElement.srcObject = stream;\n        \n        videoElement.onloadedmetadata = () => {\n          videoElement.play();\n          \n          const processVideo = async () => {\n            if (!videoElement.paused && !videoElement.ended) {\n              await hands.send({ image: videoElement });\n              requestAnimationFrame(processVideo);\n            }\n          };\n          processVideo();\n        };\n      } catch (err) {\n        console.error(\"Kameraga kirishda hato:\", err);\n      }\n    };\n\n    startCamera();\n\n    return () => {\n      hands.close();\n    };\n  }, []);\n\n  return (\n    <div style={{ position: 'relative', width: '100vw', height: '100vh', background: '#000' }}>\n      <video\n        ref={videoRef}\n        style={{ display: 'none' }}\n        playsInline\n      />\n      <canvas\n        ref={canvasRef}\n        width={1280}\n        height={720}\n        style={{ width: '100%', height: '100%', objectFit: 'cover' }}\n      />\n    </div>\n  );\n};\n\nexport default CyberHandSystem;",
+      "files": [],
+      "fileUploads": [],
+      "cssBlocks": [],
+      "cMarkNode": {}
+    },
+    "createdTimestamp": {
+      "seconds": 1770824627,
+      "nanos": 84000000
+    }
+  },
+  {
+    "id": 12,
+    "author": "model",
+    "payload": {
+      "type": "thinking",
+      "text": "",
+      "errorWhileThinking": true
+    },
+    "createdTimestamp": {
+      "seconds": 1770824627,
+      "nanos": 85000000
+    },
+    "doneTimestamp": {
+      "seconds": 1770824663,
+      "nanos": 44000000
+    }
+  },
+  {
+    "id": 13,
+    "author": "model",
+    "payload": {
+      "type": "error",
+      "error": "An internal error occurred.",
+      "metadata": {
+        "message": "Failed to run code assistant. Please try again."
+      },
+      "isCancelError": false,
+      "isLoopingError": false
+    },
+    "createdTimestamp": {
+      "seconds": 1770824663,
+      "nanos": 45000000
+    },
+    "doneTimestamp": {
+      "seconds": 1770824663,
+      "nanos": 45000000
+    }
+  },
+  {
+    "id": 14,
+    "author": "user",
+    "payload": {
+      "type": "text",
+      "text": "There was an unexpected error. Finish what you were doing.",
+      "files": [],
+      "fileUploads": [],
+      "cssBlocks": [],
+      "cMarkNode": {}
+    },
+    "createdTimestamp": {
+      "seconds": 1770824666,
+      "nanos": 392000000
+    }
+  },
+  {
+    "id": 15,
+    "author": "model",
+    "payload": {
+      "type": "thinking",
+      "text": "**Reviewing the Context**\n\nI'm currently reviewing the application's files to understand its structure and dependencies, especially focusing on `index.tsx`, `App.tsx`, and `components/CyberCamera.tsx`. The code snippet provided will be examined in light of this context to gain a full understanding.\n\n\n**Analyzing the Replacement**\n\nI've carefully analyzed the new `CyberHandSystem` component provided. It appears to be a direct replacement or significant refinement of the original camera component. The code seems to be an attempt to use `requestAnimationFrame` and includes the drawing of the hand as well. The user's goal is to replace `components/CyberCamera.tsx` with this functional code, addressing the previous error regarding missing module exports.\n\n\n**Merging the Logics**\n\nI'm now integrating the user's re-introduced imports with my existing structure. My priority is to resolve the potential errors from `@mediapipe/drawing_utils` and `@mediapipe/hands`, which were previously a source of syntax errors in the ESM environment. I will retain the `requestAnimationFrame` structure and try to re-implement the visual functionality correctly.\n\n\n**Revisiting the Strategy**\n\nI'm now re-evaluating the user's recent code block, recognizing a possible disconnect between my previous fixes and their current input. I suspect I might have been cut off earlier or that the user has code they want to integrate as-is. The goal is to ensure a functional camera loop, specifically addressing the recent \"unexpected error\" message and the previous syntax errors. I'll maintain my architecture but will incorporate this code.\n\n\n**Confirming the Approach**\n\nI've confirmed that using `requestAnimationFrame` aligns with the user's intent, as seen in their most recent code snippet. Although their snippet reintroduces `drawConnectors`, I'll retain my focus on ensuring a functional implementation. The user's code, it seems, is their direct input now. My strategy remains focused on addressing the `Camera` utils error. I'll refine my existing implementation and incorporate their code as a reference.\n\n\n**Re-establishing Functionality**\n\nI'm now zeroing in on the `components/CyberCamera.tsx` file, ensuring it functions correctly with `requestAnimationFrame` and avoids importing `Camera` utilities. I will confirm the correct XML output for `components/CyberCamera.tsx` and `index.html`, and ensure the `HAND_CONNECTIONS` dependency is properly addressed. I will be sure to remove any incorrect imports. I need to output `components/CyberCamera.tsx`,`index.html` and double-check `utils/cyberDraw.ts`.\n\n\n**Refining the Imports**\n\nI'm now focusing on cleaning up import maps in `index.html` by removing `@mediapipe/camera_utils`, as indicated. Moreover, I'm reinforcing the manual definition of `HAND_CONNECTIONS` within `utils/cyberDraw.ts` to sidestep potential `SyntaxError` issues that arose from direct imports from `@mediapipe/hands`, as identified in the earlier steps.\n\nI will also output `index.html` as requested.\n\n\n**Confirming Implementation**\n\nI've examined `App.tsx`, `index.tsx`, and `metadata.json`, and they all appear to be correct, and that `utils/cyberDraw.ts` does *not* need to be re-output. The camera loop is *already* in the example for `components/CyberCamera.tsx`. My current focus is refining `index.html`.\n\n\n**Interpreting the Prompt**\n\nI'm now interpreting the user's latest prompt, considering the \"Unexpected error\" message and the re-introduction of `CyberHandSystem` code. I need to determine if this new block is meant as a direct replacement or an example. I suspect the user is presenting a working code snippet with `drawConnectors` and `HAND_CONNECTIONS`, but I remember the history of `HAND_CONNECTIONS` causing syntax errors. My plan is to maintain the `CyberCamera` structure, ensure a robust camera loop, and cross-reference their code for guidance. I also need to make sure the XML is correct, perhaps there was a problem with the transaction.\n\n\n**Analyzing the Coordinate Systems**\n\nI'm now zeroing in on the coordinate transformations within `CyberCamera.tsx` and `utils/cyberDraw.ts`, specifically the flipping logic applied to the canvas and landmark coordinates. I'm verifying the mirror effect. My focus remains on ensuring that the `drawCyberHUD` function accurately reflects the landmarks given the video's potential horizontal flip to resolve the \"Unexpected Error.\"\n\n\n**Sanitizing Imports**\n\nI'm now carefully examining the user's provided code, specifically the import of `HAND_CONNECTIONS` from `@mediapipe/hands`. While I appreciate the apparent simplicity of this code, I'm concerned about reintroducing the `SyntaxError` I encountered previously. I need to make sure to sanitize this import, or else I must consider a structure that avoids the import.\n\n\n**Validating the Code**\n\nI'm now diving deep into the provided `CyberCamera.tsx` code within the \"Existing Files\" context. My primary objective is to validate its functionality and identify any potential bugs, particularly within the camera loop and the handling of the `videoRef.current`. I'm comparing the logic from the existing file against the user-provided code, considering the possibility of previous issues or errors.\n\n\n\n**Validating the Integration**\n\nI'm now carefully integrating the user's camera loop implementation with the existing structure. It looks like it is working correctly, as I have been told to do. The user provided an updated loop that, on the surface, does not have any errors. I need to make sure to respond to the user, perhaps I will just mention that it looks correct.\n\n\n**Confirming Dependency Management**\n\nI'm now carefully examining the `index.html` file and noticing the re-introduction of `@mediapipe/drawing_utils` within the importmap. It appears I need this import to support the user's code, so I'll need to re-evaluate how to handle this dependency. I am also making sure that `HAND_CONNECTIONS` is working. I will confirm that `CyberCamera.tsx` is clean and robust.\n\n\n\n**Adjusting Configuration**\n\nI'm adjusting the `minDetectionConfidence` to `0.7`, matching the user's snippet for responsiveness. I've re-examined the imports in `CyberCamera.tsx`, confirming that `@mediapipe/hands` is correctly used. Now, I'll remove `@mediapipe/drawing_utils` from `index.html` to eliminate potential confusion. I'm also ensuring the \"safe\" version of `CyberCamera.tsx` is current and addressing possible issues with `videoRef.current` and `requestAnimationFrame`.\n\n\n",
+      "cMarkNode": {}
+    },
+    "createdTimestamp": {
+      "seconds": 1770824666,
+      "nanos": 392000000
+    },
+    "doneTimestamp": {
+      "seconds": 1770824720,
+      "nanos": 919000000
+    }
+  },
+  {
+    "id": 16,
+    "author": "model",
+    "payload": {
+      "type": "text",
+      "text": "To address the issues and ensure the application runs smoothly without import errors, I will remove the unused `@mediapipe/drawing_utils` from the import map and refine the `CyberCamera` component. I will stick to the manual implementation of the camera loop and drawing logic, as this avoids the specific export errors associated with the MediaPipe utility libraries in this environment.\n\nI will also adjust the detection confidence to `0.7` to match the sensitivity in your provided snippet.\n\n",
+      "cMarkNode": {}
+    },
+    "createdTimestamp": {
+      "seconds": 1770824720,
+      "nanos": 920000000
+    },
+    "doneTimestamp": {
+      "seconds": 1770824721,
+      "nanos": 177000000
+    }
+  },
+  {
+    "id": 17,
+    "author": "model",
+    "payload": {
+      "type": "generationTable",
+      "entries": [
+        {
+          "path": "index.html",
+          "generationType": 1,
+          "isDone": true,
+          "description": "Remove unused drawing_utils to prevent potential import errors.",
+          "diffs": [
+            {
+              "target": "",
+              "replacement": "<!DOCTYPE html>\n<html lang=\"en\">\n  <head>\n    <meta charset=\"utf-8\" />\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1, maximum-scale=1, user-scalable=0\" />\n    <title>CyberHand System</title>\n    <script src=\"https://cdn.tailwindcss.com\"></script>\n    <link href=\"https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap\" rel=\"stylesheet\">\n    <style>\n      body {\n        background-color: #000;\n        margin: 0;\n        padding: 0;\n        font-family: 'Share Tech Mono', monospace;\n        overflow: hidden;\n      }\n      /* Custom scrollbar for cyber aesthetic */\n      ::-webkit-scrollbar {\n        width: 8px;\n      }\n      ::-webkit-scrollbar-track {\n        background: #0f172a;\n      }\n      ::-webkit-scrollbar-thumb {\n        background: #06b6d4;\n        border-radius: 4px;\n      }\n    </style>\n  <script type=\"importmap\">\n{\n  \"imports\": {\n    \"lucide-react\": \"https://esm.sh/lucide-react@^0.563.0\",\n    \"react-dom/\": \"https://esm.sh/react-dom@^19.2.4/\",\n    \"react/\": \"https://esm.sh/react@^19.2.4/\",\n    \"react\": \"https://esm.sh/react@^19.2.4\",\n    \"@mediapipe/hands\": \"https://esm.sh/@mediapipe/hands@^0.4.1675469240\"\n  }\n}\n</script>\n</head>\n  <body>\n    <div id=\"root\"></div>\n  </body>\n</html>"
+            }
+          ]
+        },
+        {
+          "path": "components/CyberCamera.tsx",
+          "generationType": 1,
+          "isDone": true,
+          "description": "Adjust confidence to 0.7 and ensure robust camera loop.",
+          "diffs": [
+            {
+              "target": "",
+              "replacement": "import React, { useEffect, useRef, useState, useCallback } from 'react';\nimport { Hands, Results } from '@mediapipe/hands';\nimport { Play, Pause, RefreshCw, Cpu } from 'lucide-react';\nimport { drawCyberHUD } from '../utils/cyberDraw';\n\nconst CyberCamera: React.FC = () => {\n  const videoRef = useRef<HTMLVideoElement>(null);\n  const canvasRef = useRef<HTMLCanvasElement>(null);\n  const [isActive, setIsActive] = useState(true);\n  const [isInitializing, setIsInitializing] = useState(true);\n  const [fps, setFps] = useState(0);\n  const [handCount, setHandCount] = useState(0);\n  \n  // FPS Calculation refs\n  const frameCount = useRef<number>(0);\n  const lastFpsUpdate = useRef<number>(0);\n\n  // Refs for loop control\n  const requestRef = useRef<number>(0);\n  const handsRef = useRef<Hands | null>(null);\n  const isActiveRef = useRef(isActive);\n\n  // Update ref when state changes so the loop can access latest state without restarting\n  useEffect(() => {\n    isActiveRef.current = isActive;\n  }, [isActive]);\n\n  const onResults = useCallback((results: Results) => {\n    if (!canvasRef.current || !videoRef.current) return;\n\n    const canvas = canvasRef.current;\n    const ctx = canvas.getContext('2d');\n    if (!ctx) return;\n\n    const width = canvas.width;\n    const height = canvas.height;\n\n    // Clear and reset canvas\n    ctx.save();\n    ctx.clearRect(0, 0, width, height);\n    \n    // Draw the video frame\n    // We flip horizontally to match the mirror effect\n    ctx.scale(-1, 1);\n    ctx.translate(-width, 0);\n    ctx.drawImage(results.image, 0, 0, width, height);\n    ctx.restore(); \n\n    // Calculate FPS\n    const now = performance.now();\n    frameCount.current++;\n    if (now - lastFpsUpdate.current >= 1000) {\n      setFps(Math.round((frameCount.current * 1000) / (now - lastFpsUpdate.current)));\n      frameCount.current = 0;\n      lastFpsUpdate.current = now;\n    }\n\n    // Draw Cyber HUD Elements\n    drawCyberHUD(ctx, width, height, results);\n    \n    // Update State for UI\n    if (results.multiHandLandmarks) {\n      setHandCount(results.multiHandLandmarks.length);\n    }\n  }, []);\n\n  useEffect(() => {\n    if (!videoRef.current || !canvasRef.current) return;\n\n    // Initialize MediaPipe Hands\n    const hands = new Hands({\n      locateFile: (file) => {\n        return `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`;\n      },\n    });\n\n    hands.setOptions({\n      maxNumHands: 2,\n      modelComplexity: 1,\n      minDetectionConfidence: 0.7,\n      minTrackingConfidence: 0.7,\n    });\n\n    hands.onResults(onResults);\n    handsRef.current = hands;\n\n    // Start Camera Stream manually\n    let stream: MediaStream | null = null;\n\n    const processFrame = async () => {\n        if (videoRef.current && handsRef.current) {\n            // Only send to MediaPipe if active and video is ready\n            if (isActiveRef.current && videoRef.current.readyState >= 2) {\n                try {\n                    await handsRef.current.send({ image: videoRef.current });\n                } catch (error) {\n                    console.error(\"MediaPipe error:\", error);\n                }\n            }\n        }\n        // Always request next frame to keep loop alive, allowing pause/resume toggling\n        requestRef.current = requestAnimationFrame(processFrame);\n    };\n\n    const initCamera = async () => {\n        try {\n            stream = await navigator.mediaDevices.getUserMedia({\n                video: {\n                    width: { ideal: 1280 },\n                    height: { ideal: 720 },\n                    facingMode: 'user'\n                }\n            });\n\n            if (videoRef.current) {\n                videoRef.current.srcObject = stream;\n                // Wait for metadata to load before starting loop\n                videoRef.current.onloadedmetadata = async () => {\n                    await videoRef.current?.play();\n                    setIsInitializing(false);\n                    requestRef.current = requestAnimationFrame(processFrame);\n                };\n            }\n        } catch (err) {\n            console.error(\"Failed to acquire camera feed:\", err);\n            setIsInitializing(false);\n        }\n    };\n\n    initCamera();\n\n    return () => {\n        hands.close();\n        if (requestRef.current) {\n            cancelAnimationFrame(requestRef.current);\n        }\n        if (stream) {\n            stream.getTracks().forEach(track => track.stop());\n        }\n    };\n  }, [onResults]); \n\n  const toggleSystem = () => {\n    setIsActive(!isActive);\n  };\n\n  return (\n    <div className=\"relative w-full max-w-6xl aspect-video bg-gray-900 rounded-lg overflow-hidden border border-cyan-500/30 shadow-[0_0_50px_rgba(6,182,212,0.15)] group\">\n      {/* Hidden Video Source */}\n      <video\n        ref={videoRef}\n        className=\"hidden\"\n        playsInline\n        muted\n      />\n\n      {/* Main Canvas Display */}\n      <canvas\n        ref={canvasRef}\n        width={1280}\n        height={720}\n        className=\"w-full h-full object-cover block\"\n      />\n\n      {/* Initialization Overlay */}\n      {isInitializing && (\n        <div className=\"absolute inset-0 flex flex-col items-center justify-center bg-black/90 z-50\">\n          <RefreshCw className=\"w-12 h-12 text-cyan-400 animate-spin mb-4\" />\n          <div className=\"text-cyan-400 text-xl tracking-widest animate-pulse\">INITIALIZING NEURAL LINK...</div>\n        </div>\n      )}\n\n      {/* HTML Overlay UI (Top Bar) */}\n      <div className=\"absolute top-0 left-0 w-full p-4 flex justify-between items-start pointer-events-none\">\n        <div className=\"flex flex-col gap-1\">\n          <div className=\"flex items-center gap-2\">\n             <Cpu className=\"w-5 h-5 text-cyan-400\" />\n             <h1 className=\"text-xl font-bold text-cyan-400 tracking-wider drop-shadow-[0_0_5px_rgba(6,182,212,0.8)]\">\n               CYBER SYSTEM <span className=\"text-xs align-top opacity-70\">v1.0</span>\n             </h1>\n          </div>\n          <div className=\"flex items-center gap-2 text-xs text-cyan-300/80\">\n            <span className={`inline-block w-2 h-2 rounded-full ${isActive ? 'bg-green-500 shadow-[0_0_8px_#22c55e]' : 'bg-red-500'}`}></span>\n            {isActive ? 'ONLINE' : 'STANDBY'}\n          </div>\n        </div>\n\n        <div className=\"flex flex-col items-end gap-1\">\n          <div className=\"text-xs text-cyan-500/70\">FPS: {fps}</div>\n          <div className=\"text-xs text-cyan-500/70\">HANDS: {handCount}</div>\n        </div>\n      </div>\n\n      {/* Scanning Line Animation */}\n      {isActive && (\n        <div className=\"absolute inset-0 pointer-events-none overflow-hidden opacity-30\">\n          <div className=\"w-full h-1 bg-cyan-400/50 blur-sm absolute animate-[scan_3s_ease-in-out_infinite]\" />\n        </div>\n      )}\n\n      {/* Controls */}\n      <div className=\"absolute bottom-6 left-1/2 -translate-x-1/2 flex gap-4 pointer-events-auto opacity-0 group-hover:opacity-100 transition-opacity duration-300\">\n        <button \n          onClick={toggleSystem}\n          className=\"bg-black/60 border border-cyan-500/50 hover:bg-cyan-500/20 text-cyan-400 px-6 py-2 rounded flex items-center gap-2 backdrop-blur-sm transition-all\"\n        >\n          {isActive ? <Pause size={18} /> : <Play size={18} />}\n          {isActive ? 'FREEZE' : 'RESUME'}\n        </button>\n      </div>\n      \n      {/* CSS for Scan Animation */}\n      <style>{`\n        @keyframes scan {\n          0% { top: 0%; opacity: 0; }\n          10% { opacity: 1; }\n          90% { opacity: 1; }\n          100% { top: 100%; opacity: 0; }\n        }\n      `}</style>\n    </div>\n  );\n};\n\nexport default CyberCamera;"
+            }
+          ]
+        }
+      ]
+    },
+    "createdTimestamp": {
+      "seconds": 1770824722,
+      "nanos": 745000000
+    },
+    "doneTimestamp": {
+      "seconds": 1770824726,
+      "nanos": 66000000
+    }
+  },
+  {
+    "id": 18,
+    "author": "user",
+    "payload": {
+      "type": "text",
+      "text": "qara nega bu dastu ishlamayabdi faqat qora oyna turibdi tushuntir nima qilay qandau buyriq beray ayt menga",
+      "files": [],
+      "fileUploads": [],
+      "cssBlocks": [],
+      "cMarkNode": {}
+    },
+    "createdTimestamp": {
+      "seconds": 1770908369,
+      "nanos": 122000000
+    }
+  },
+  {
+    "id": 19,
+    "author": "model",
+    "payload": {
+      "type": "thinking",
+      "text": "**Assessing the Issue**\n\nI'm currently delving into the root of the user's issue, starting by analyzing their description of the problem. They're seeing a black screen instead of expected functionality. I'll need to interpret their statement to pinpoint the underlying cause before proposing a solution, focusing on the context to uncover what they expect to be happening. I'll need to interpret the language carefully.\n\n\n**Pinpointing Root Causes**\n\nI've examined the user's React application code, focusing on the MediaPipe implementation and the \"black screen\" symptom. The logic *appears* sound initially, but I've identified several potential culprits. Camera permissions, video element issues, and canvas drawing problems are on my radar. I'm focusing on the dimensions of canvas and video, considering initial width and height, and checking for mismatches, which is the most likely culprit.\n\n\n**Diagnosing Potential Failures**\n\nI'm now zeroing in on a critical point within the `CyberCamera.tsx` component. The `initCamera` function sets up the video stream, then calls `requestAnimationFrame`. If the `results.image` in the drawing logic is invalid due to a MediaPipe failure, this will lead to a black screen. It might be due to a CDN issue.\n\n\n**Analyzing the Timeline**\n\nI'm now focusing on the timing of events within the `CyberCamera` component, as the black screen is the outcome. `onloadedmetadata` fires, indicating camera startup, and `setIsInitializing(false)` confirms this. I'm investigating the render loop and timing constraints of MediaPipe's `send` method, since if results are delayed, a black screen results.\n\n\n**Investigating Frame Handling**\n\nI'm now zeroing in on the frame processing loop and its interactions with MediaPipe. I'm especially interested in whether the video is drawn even without hand detection. I've been reviewing the recent export-related issues and am now simplifying the failure point to `videoRef.current.readyState`. Also, I'm verifying the layout and CSS, which seems fine for the canvas. The core problem is asynchronous processing: The `processFrame` loop and `hands.send()` need careful synchronization to avoid choking the application.\n\n\n**Identifying the Black Screen**\n\nI've realized the core issue is likely that `ctx.drawImage` is *never* happening. Since the video frame draws only within `onResults`, if MediaPipe fails to initialize or process the image, the user sees a black screen. The `onResults` method is never called in this case. My solution strategy is clear: I need to draw the video feed to the canvas *immediately* in the animation loop, independent of MediaPipe. I'll overlay the hand data only when MediaPipe returns results, if I can.\n\n\n**Implementing the Fallback**\n\nI'm now implementing the \"draw video frame manually\" approach within `processFrame`. I'll always ensure the video is displayed as a base layer. If MediaPipe fails or delays, the user will still see the video, not a black screen. This involves directly drawing to the canvas within `requestAnimationFrame` regardless of MediaPipe's status. I'll overlay hand data *only* when results are available. This will significantly improve the user experience.\n\n\n**Refining the Approach**\n\nI'm now refining the fallback strategy, dealing with an unexpected flickering issue. The previous fix of drawing video, which was to solve the black screen, clashes with the `onResults` method, causing it. I'm focusing on improved handling of the animation loop to ensure visual consistency. Also, I realized that I may not be getting the assets from CDN. The imports point to `@esm.sh/hands`, and these may be flaky. I need to handle this.\n\n\n**Prioritizing User Experience**\n\nI'm now zeroing in on the specific user observation: a black screen *after* the loading spinner disappears, confirming camera permissions and metadata are set. The `processFrame` loop is running, and `hands.send()` is called, but `onResults` isn't. The reasons might be that the model takes a long time to load, or the WASM assets are broken. My goal is to fix the user's issue with a quick fix.\n\n\n**Implementing the Fix**\n\nI'm now implementing the solution within `CyberCamera.tsx` by drawing the video feed directly to the canvas within `processFrame`. I'll always draw the video, guaranteeing a display, even if MediaPipe is loading. I'll only overlay the hand data when `onResults` is triggered. Additionally, I'll explicitly set the `width` and `height` of the canvas in the drawing context during the loop to match the video dimensions.\n\n\n**Refining Frame Drawing**\n\nI'm now refining the `processFrame` and `onResults` logic. I realized that continuously clearing and redrawing within both methods leads to flicker. I'm focusing on only clearing the canvas when results are present in `onResults`, ensuring the video feed from the camera is always drawn as a base layer in `processFrame`. I'm going to add error handling to catch the MediaPipe initialization and WASM load failures.\n\n\n**Improving User Experience**\n\nI'm now focusing on a more polished user experience, which is more critical. The current Cyberpunk interface is ruined by the black screen, and I'll add an indicator for \"model loading\" vs. \"camera initializing.\" I'll respond to the user's Uzbek query, explaining the issue (MediaPipe loading or camera drawing failure) and the fix. I'm adding code to draw the video feed directly to the canvas within `processFrame`. I'll also add a mirror effect! This will ensure the user sees their face instantly, even if MediaPipe is delayed.\n\n\n**Implementing the Fix**\n\nI've now implemented the drawing fix within `processFrame`. The video now draws regardless of `onResults`! I've also re-enabled the mirror effect to align with the original requirement, and explicitly set the canvas dimensions within the drawing context.\n\n\n",
+      "cMarkNode": {}
+    },
+    "createdTimestamp": {
+      "seconds": 1770908369,
+      "nanos": 122000000
+    },
+    "doneTimestamp": {
+      "seconds": 1770908410,
+      "nanos": 978000000
+    }
+  },
+  {
+    "id": 20,
+    "author": "model",
+    "payload": {
+      "type": "text",
+      "text": "Muammo shundaki, hozirgi kodda kamera tasviri faqat sun'iy intellekt (MediaPipe) ishlab ketgandan *keyin* ekranga chizilmoqda. Agar internet sekin bo'lsa yoki model yuklanishda xatolik bo'lsa, `onResults` funksiyasi ishga tushmaydi va ekran qora bo'lib qolaveradi.\n\nMen kodni shunday o'zgartiramanki, **kamera tasviri sun'iy intellektni kutmasdan darhol chiziladi**. Bu \"qora oyna\" muammosini hal qiladi.\n\nQuyidagi o'zgarishlarni kiritaman:\n\n1.  **`components/CyberCamera.tsx`**: `processFrame` funksiyasi ichida kameradan kelayotgan tasvirni majburan chizish kodini qo'shaman. Shunda qo'lni aniqlash tizimi (AI) yuklanayotgan paytda ham siz o'zingizni ko'rib turasiz.\n\nMana yangilangan kod:\n\n",
+      "cMarkNode": {}
+    },
+    "createdTimestamp": {
+      "seconds": 1770908410,
+      "nanos": 979000000
+    },
+    "doneTimestamp": {
+      "seconds": 1770908411,
+      "nanos": 339000000
+    }
+  },
+  {
+    "id": 21,
+    "author": "model",
+    "payload": {
+      "type": "generationTable",
+      "entries": [
+        {
+          "path": "components/CyberCamera.tsx",
+          "generationType": 1,
+          "isDone": true,
+          "description": "Kamera tasvirini AI natijasini kutmasdan darhol chizish (qora oynani yo'qotish uchun)",
+          "diffs": [
+            {
+              "target": "",
+              "replacement": "import React, { useEffect, useRef, useState, useCallback } from 'react';\nimport { Hands, Results } from '@mediapipe/hands';\nimport { Play, Pause, RefreshCw, Cpu } from 'lucide-react';\nimport { drawCyberHUD } from '../utils/cyberDraw';\n\nconst CyberCamera: React.FC = () => {\n  const videoRef = useRef<HTMLVideoElement>(null);\n  const canvasRef = useRef<HTMLCanvasElement>(null);\n  const [isActive, setIsActive] = useState(true);\n  const [isInitializing, setIsInitializing] = useState(true);\n  const [fps, setFps] = useState(0);\n  const [handCount, setHandCount] = useState(0);\n  \n  // FPS Calculation refs\n  const frameCount = useRef<number>(0);\n  const lastFpsUpdate = useRef<number>(0);\n\n  // Refs for loop control\n  const requestRef = useRef<number>(0);\n  const handsRef = useRef<Hands | null>(null);\n  const isActiveRef = useRef(isActive);\n\n  // Update ref when state changes so the loop can access latest state without restarting\n  useEffect(() => {\n    isActiveRef.current = isActive;\n  }, [isActive]);\n\n  const onResults = useCallback((results: Results) => {\n    if (!canvasRef.current || !videoRef.current) return;\n\n    const canvas = canvasRef.current;\n    const ctx = canvas.getContext('2d');\n    if (!ctx) return;\n\n    const width = canvas.width;\n    const height = canvas.height;\n\n    // Clear and reset canvas\n    ctx.save();\n    ctx.clearRect(0, 0, width, height);\n    \n    // Draw the video frame (AI processed image)\n    // We flip horizontally to match the mirror effect\n    ctx.scale(-1, 1);\n    ctx.translate(-width, 0);\n    ctx.drawImage(results.image, 0, 0, width, height);\n    ctx.restore(); \n\n    // Calculate FPS\n    const now = performance.now();\n    frameCount.current++;\n    if (now - lastFpsUpdate.current >= 1000) {\n      setFps(Math.round((frameCount.current * 1000) / (now - lastFpsUpdate.current)));\n      frameCount.current = 0;\n      lastFpsUpdate.current = now;\n    }\n\n    // Draw Cyber HUD Elements\n    drawCyberHUD(ctx, width, height, results);\n    \n    // Update State for UI\n    if (results.multiHandLandmarks) {\n      setHandCount(results.multiHandLandmarks.length);\n    }\n  }, []);\n\n  useEffect(() => {\n    if (!videoRef.current || !canvasRef.current) return;\n\n    // Initialize MediaPipe Hands\n    const hands = new Hands({\n      locateFile: (file) => {\n        return `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`;\n      },\n    });\n\n    hands.setOptions({\n      maxNumHands: 2,\n      modelComplexity: 1,\n      minDetectionConfidence: 0.7,\n      minTrackingConfidence: 0.7,\n    });\n\n    hands.onResults(onResults);\n    handsRef.current = hands;\n\n    // Start Camera Stream manually\n    let stream: MediaStream | null = null;\n\n    const processFrame = async () => {\n        if (videoRef.current && canvasRef.current) {\n            const ctx = canvasRef.current.getContext('2d');\n            \n            // MUHIM: AI ishlashidan oldin kamera tasvirini chizamiz\n            // Bu qora oyna muammosini hal qiladi\n            if (ctx && videoRef.current.readyState >= 2) {\n                // Agar AI natijasi hali kelmagan bo'lsa yoki jarayon sekin bo'lsa,\n                // foydalanuvchi qora ekranni ko'rmasligi uchun oddiy videoni chizamiz.\n                // onResults ishlaganda bu ustidan qayta chiziladi.\n                ctx.save();\n                ctx.scale(-1, 1);\n                ctx.translate(-canvasRef.current.width, 0);\n                ctx.drawImage(videoRef.current, 0, 0, canvasRef.current.width, canvasRef.current.height);\n                ctx.restore();\n            }\n\n            if (handsRef.current && isActiveRef.current && videoRef.current.readyState >= 2) {\n                try {\n                    await handsRef.current.send({ image: videoRef.current });\n                } catch (error) {\n                    console.error(\"MediaPipe error:\", error);\n                }\n            }\n        }\n        // Always request next frame to keep loop alive\n        requestRef.current = requestAnimationFrame(processFrame);\n    };\n\n    const initCamera = async () => {\n        try {\n            stream = await navigator.mediaDevices.getUserMedia({\n                video: {\n                    width: { ideal: 1280 },\n                    height: { ideal: 720 },\n                    facingMode: 'user'\n                }\n            });\n\n            if (videoRef.current) {\n                videoRef.current.srcObject = stream;\n                // Wait for metadata to load before starting loop\n                videoRef.current.onloadedmetadata = async () => {\n                    await videoRef.current?.play();\n                    setIsInitializing(false);\n                    requestRef.current = requestAnimationFrame(processFrame);\n                };\n            }\n        } catch (err) {\n            console.error(\"Failed to acquire camera feed:\", err);\n            setIsInitializing(false);\n        }\n    };\n\n    initCamera();\n\n    return () => {\n        hands.close();\n        if (requestRef.current) {\n            cancelAnimationFrame(requestRef.current);\n        }\n        if (stream) {\n            stream.getTracks().forEach(track => track.stop());\n        }\n    };\n  }, [onResults]); \n\n  const toggleSystem = () => {\n    setIsActive(!isActive);\n  };\n\n  return (\n    <div className=\"relative w-full max-w-6xl aspect-video bg-gray-900 rounded-lg overflow-hidden border border-cyan-500/30 shadow-[0_0_50px_rgba(6,182,212,0.15)] group\">\n      {/* Hidden Video Source */}\n      <video\n        ref={videoRef}\n        className=\"hidden\"\n        playsInline\n        muted\n      />\n\n      {/* Main Canvas Display */}\n      <canvas\n        ref={canvasRef}\n        width={1280}\n        height={720}\n        className=\"w-full h-full object-cover block\"\n      />\n\n      {/* Initialization Overlay */}\n      {isInitializing && (\n        <div className=\"absolute inset-0 flex flex-col items-center justify-center bg-black/90 z-50\">\n          <RefreshCw className=\"w-12 h-12 text-cyan-400 animate-spin mb-4\" />\n          <div className=\"text-cyan-400 text-xl tracking-widest animate-pulse\">INITIALIZING NEURAL LINK...</div>\n        </div>\n      )}\n\n      {/* HTML Overlay UI (Top Bar) */}\n      <div className=\"absolute top-0 left-0 w-full p-4 flex justify-between items-start pointer-events-none\">\n        <div className=\"flex flex-col gap-1\">\n          <div className=\"flex items-center gap-2\">\n             <Cpu className=\"w-5 h-5 text-cyan-400\" />\n             <h1 className=\"text-xl font-bold text-cyan-400 tracking-wider drop-shadow-[0_0_5px_rgba(6,182,212,0.8)]\">\n               CYBER SYSTEM <span className=\"text-xs align-top opacity-70\">v1.0</span>\n             </h1>\n          </div>\n          <div className=\"flex items-center gap-2 text-xs text-cyan-300/80\">\n            <span className={`inline-block w-2 h-2 rounded-full ${isActive ? 'bg-green-500 shadow-[0_0_8px_#22c55e]' : 'bg-red-500'}`}></span>\n            {isActive ? 'ONLINE' : 'STANDBY'}\n          </div>\n        </div>\n\n        <div className=\"flex flex-col items-end gap-1\">\n          <div className=\"text-xs text-cyan-500/70\">FPS: {fps}</div>\n          <div className=\"text-xs text-cyan-500/70\">HANDS: {handCount}</div>\n        </div>\n      </div>\n\n      {/* Scanning Line Animation */}\n      {isActive && (\n        <div className=\"absolute inset-0 pointer-events-none overflow-hidden opacity-30\">\n          <div className=\"w-full h-1 bg-cyan-400/50 blur-sm absolute animate-[scan_3s_ease-in-out_infinite]\" />\n        </div>\n      )}\n\n      {/* Controls */}\n      <div className=\"absolute bottom-6 left-1/2 -translate-x-1/2 flex gap-4 pointer-events-auto opacity-0 group-hover:opacity-100 transition-opacity duration-300\">\n        <button \n          onClick={toggleSystem}\n          className=\"bg-black/60 border border-cyan-500/50 hover:bg-cyan-500/20 text-cyan-400 px-6 py-2 rounded flex items-center gap-2 backdrop-blur-sm transition-all\"\n        >\n          {isActive ? <Pause size={18} /> : <Play size={18} />}\n          {isActive ? 'FREEZE' : 'RESUME'}\n        </button>\n      </div>\n      \n      {/* CSS for Scan Animation */}\n      <style>{`\n        @keyframes scan {\n          0% { top: 0%; opacity: 0; }\n          10% { opacity: 1; }\n          90% { opacity: 1; }\n          100% { top: 100%; opacity: 0; }\n        }\n      `}</style>\n    </div>\n  );\n};\n\nexport default CyberCamera;"
+            }
+          ]
+        }
+      ]
+    },
+    "createdTimestamp": {
+      "seconds": 1770908414,
+      "nanos": 80000000
+    },
+    "doneTimestamp": {
+      "seconds": 1770908441,
+      "nanos": 995000000
+    }
+  },
+  {
+    "id": 22,
+    "author": "user",
+    "payload": {
+      "type": "text",
+      "text": "Fix the following errors:\n\n```\nUncaught SyntaxError: The requested module '@mediapipe/hands' does not provide an export named 'Hands'\n```",
+      "files": [],
+      "fileUploads": [],
+      "cssBlocks": [],
+      "cMarkNode": {}
+    },
+    "createdTimestamp": {
+      "seconds": 1770908479,
+      "nanos": 795000000
+    }
+  },
+  {
+    "id": 23,
+    "author": "model",
+    "payload": {
+      "type": "thinking",
+      "text": "**Analyzing Import Failure**\n\nI've determined the syntax error stems from an incorrect assumption about the `@mediapipe/hands` module's structure. The code expects named exports (`Hands`, `Results`) from a true ES module, while the script being loaded doesn't provide these named exports in the standard way. It seems there's a mismatch between how the module is designed to be used and how it's actually being loaded.\n\n\n**Investigating Module Export**\n\nI'm now digging deeper into the `@mediapipe/hands` module from `esm.sh`, suspecting a discrepancy between its expected ES module behavior and its actual export structure. The error message indicates a missing named export (\"Hands\"), implying a default export or a direct script attachment is present instead. My investigation extends to examining how `esm.sh` wraps these potentially UMD or CommonJS-distributed libraries for browser consumption. I'm focusing on possible solutions considering browser-based React usage without a bundler.\n\n\n**Exploring Import Strategies**\n\nI'm now considering how to adjust the import within our `importmap` context, focusing on direct access to a global variable if the script loads or modifying the import syntax. I'm seeing that `esm.sh` sometimes correctly exports `Hands` as a named export but sometimes does not. I'll verify the `CyberCamera.tsx` file and examine import strategies if `Hands` resides on the default export. I will also attempt an import that leverages the default export, and adjust the types as needed. I will check the MediaPipe documentation for import suggestions.\n\n\n**Evaluating Global Integration**\n\nI'm now focusing on a more reliable strategy: integrating MediaPipe through a global script tag. This approach appears to be the most direct solution, given the need for simplicity and the potential inconsistencies of the ESM wrappers. I'll remove `@mediapipe/hands` from the `importmap` and then handle module initialization through the window object, which I feel will be more consistent. I'm focusing on the trade-offs of this approach.\n\n\n**Refining Import Path**\n\nI'm now considering the failure in `utils/cyberDraw.ts` when removing the module from `importmap`, necessitating changes for ambient types if adopting global scripts. I've realized I need to modify `cyberDraw.ts` too. I am exploring an alternative approach focusing on `esm.sh`, and wondering if a more specific URL might solve the issue. I am going to try `https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js` in the `importmap`, rather than the generic import.\n\n\n**Prioritizing Script Strategy**\n\nI'm now pivoting back to the global script approach, as the simplest path forward. Given the likely UMD nature of the library, and past successes, the direct global script import seems the least error-prone. I'm focusing on incorporating a script tag in the `index.html` file, removing the module from the `importmap`, and directly referencing the MediaPipe library from the `window` object. I am checking the specifics of `hands.js` vs other files.\n\n\n**Implementing Global Access**\n\nMy latest focus is to adjust the code to work with the global `Hands` object. I am removing the import statement in `CyberCamera.tsx` and ensuring that `Hands` is accessed directly from the `window` object. I have to create interfaces for `Results` and `NormalizedLandmark` within `utils/cyberDraw.ts`, or define them as `any`, to decouple from the missing module import. This should allow seamless usage by the application.\n\n\n**Refining Global Integration**\n\nI'm now prioritizing the global script strategy to circumvent the named export issue. I'll declare `Hands` as `any` or define an interface, update the `onResults` function signature to accept `any` for results, and adjust the `handsRef` type accordingly. I'll also modify `utils/cyberDraw.ts` to remove the import and define interfaces locally, to make it consistent. The `hands.js` from `jsdelivr` probably will not work as a module, and should be treated as a script.\n\n\n**Implementing Global Imports**\n\nI am now proceeding with the planned file modifications to establish global script integration. In `index.html`, I've added the necessary script tag and removed the `@mediapipe/hands` entry from the import map. I'll define necessary types inline in `cyberDraw.ts` instead of relying on imports. Finally, I will remove the import from `CyberCamera.tsx` and adjust the code to leverage the global `Hands` object, with type adjustments.\n\n\n**Finalizing Global Integration**\n\nI am now completing the final adjustments. I've ensured `Results` is either exported from `utils/cyberDraw.ts` or is defined locally. I've also added `declare const Hands: any;` to `CyberCamera.tsx`. The goal is to fully leverage the global `Hands` object. I am checking the function calls and references to be certain all is correct, and all type errors are gone. This should complete the transition to the global script approach.\n\n\n**Confirming Type Consistency**\n\nI'm now ensuring complete consistency between `utils/cyberDraw.ts` and `components/CyberCamera.tsx` regarding types after removing the module import. I've exported the `Results` interface from `cyberDraw.ts` and will use this import in `CyberCamera.tsx`. I am confirming type definitions for all related elements, including `NormalizedLandmark`. This will fully align both files, resolving the TypeScript errors, and solidifying the global script integration.\n\n\n**Verifying Module Types**\n\nI'm now confirming the seamless integration of type definitions for global script usage. I've exported the `Results` and `NormalizedLandmark` interfaces from `utils/cyberDraw.ts` to ensure type consistency and proper referencing in `CyberCamera.tsx`. I am also checking the type declarations, to be certain no type errors are remaining. I will preserve the frame drawing logic to ensure no black screen. This concludes the global integration adjustments.\n\n\n",
+      "cMarkNode": {}
+    },
+    "createdTimestamp": {
+      "seconds": 1770908479,
+      "nanos": 795000000
+    },
+    "doneTimestamp": {
+      "seconds": 1770908527,
+      "nanos": 531000000
+    }
+  },
+  {
+    "id": 24,
+    "author": "model",
+    "payload": {
+      "type": "text",
+      "text": "To fix the `Uncaught SyntaxError` caused by the `@mediapipe/hands` module import, I will switch from using an ES module import (which is causing issues with the available CDN bundles) to a global script tag approach. This is the standard and most robust way to use MediaPipe in a browser environment without a complex bundler.\n\nI will:\n1.  **Update `index.html`**: Remove the failing import map entry and add the MediaPipe Hands script tag to the `<head>`.\n2.  **Update `utils/cyberDraw.ts`**: Remove the dependency on `@mediapipe/hands` types and define the necessary interfaces locally.\n3.  **Update `components/CyberCamera.tsx`**: Remove the `@mediapipe/hands` import, declare `Hands` as a global variable, and use the types from `cyberDraw.ts`.\n\n",
+      "cMarkNode": {}
+    },
+    "createdTimestamp": {
+      "seconds": 1770908527,
+      "nanos": 532000000
+    },
+    "doneTimestamp": {
+      "seconds": 1770908527,
+      "nanos": 532000000
+    }
+  },
+  {
+    "id": 25,
+    "author": "model",
+    "payload": {
+      "type": "generationTable",
+      "entries": [
+        {
+          "path": "index.html",
+          "generationType": 1,
+          "isDone": true,
+          "description": "Replace failing module import with global script tag for MediaPipe Hands.",
+          "diffs": [
+            {
+              "target": "",
+              "replacement": "<!DOCTYPE html>\n<html lang=\"en\">\n  <head>\n    <meta charset=\"utf-8\" />\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1, maximum-scale=1, user-scalable=0\" />\n    <title>CyberHand System</title>\n    <script src=\"https://cdn.tailwindcss.com\"></script>\n    <link href=\"https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap\" rel=\"stylesheet\">\n    <!-- Load MediaPipe Hands globally -->\n    <script src=\"https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/hands.js\" crossorigin=\"anonymous\"></script>\n    <style>\n      body {\n        background-color: #000;\n        margin: 0;\n        padding: 0;\n        font-family: 'Share Tech Mono', monospace;\n        overflow: hidden;\n      }\n      /* Custom scrollbar for cyber aesthetic */\n      ::-webkit-scrollbar {\n        width: 8px;\n      }\n      ::-webkit-scrollbar-track {\n        background: #0f172a;\n      }\n      ::-webkit-scrollbar-thumb {\n        background: #06b6d4;\n        border-radius: 4px;\n      }\n    </style>\n  <script type=\"importmap\">\n{\n  \"imports\": {\n    \"lucide-react\": \"https://esm.sh/lucide-react@^0.563.0\",\n    \"react-dom/\": \"https://esm.sh/react-dom@^19.2.4/\",\n    \"react/\": \"https://esm.sh/react@^19.2.4/\",\n    \"react\": \"https://esm.sh/react@^19.2.4\"\n  }\n}\n</script>\n</head>\n  <body>\n    <div id=\"root\"></div>\n  </body>\n</html>"
+            }
+          ]
+        },
+        {
+          "path": "utils/cyberDraw.ts",
+          "generationType": 1,
+          "isDone": true,
+          "description": "Remove import from @mediapipe/hands and define types locally.",
+          "diffs": [
+            {
+              "target": "",
+              "replacement": "// Define minimal interfaces to replace @mediapipe/hands imports\nexport interface NormalizedLandmark {\n  x: number;\n  y: number;\n  z: number;\n  visibility?: number;\n}\n\nexport interface Results {\n  multiHandLandmarks: NormalizedLandmark[][];\n  image: CanvasImageSource;\n  multiHandedness?: any[];\n}\n\n// Constants for colors\nconst COLOR_PRIMARY = '#00FFFF'; // Cyan\nconst COLOR_SECONDARY = '#FF00FF'; // Magenta\nconst COLOR_ACCENT = '#00FF00'; // Green\nconst COLOR_WARNING = '#FFBF00'; // Amber/Gold from python script\n\n// Manually define connections to avoid import errors from ESM bundles\nconst HAND_CONNECTIONS = [\n  [0, 1], [1, 2], [2, 3], [3, 4],\n  [0, 5], [5, 6], [6, 7], [7, 8],\n  [5, 9], [9, 10], [10, 11], [11, 12],\n  [9, 13], [13, 14], [14, 15], [15, 16],\n  [13, 17], [0, 17], [17, 18], [18, 19], [19, 20]\n];\n\n/**\n * Draws the Cyber HUD and Hand Landmarks\n */\nexport const drawCyberHUD = (\n  ctx: CanvasRenderingContext2D,\n  width: number,\n  height: number,\n  results: Results\n) => {\n  // 1. Draw Main Frame (The Python script rectangle)\n  ctx.strokeStyle = COLOR_WARNING;\n  ctx.lineWidth = 2;\n  const padding = 20;\n  ctx.strokeRect(padding, padding, width - padding * 2, height - padding * 2);\n\n  // 2. Draw Text Info (Replicating Python: cv2.putText)\n  ctx.font = 'bold 24px \"Share Tech Mono\", monospace';\n  ctx.fillStyle = COLOR_PRIMARY;\n  ctx.fillText('SYSTEM: ACTIVE', 40, 60);\n\n  ctx.font = 'bold 20px \"Share Tech Mono\", monospace';\n  ctx.fillStyle = COLOR_ACCENT;\n  ctx.fillText('SCANNER: READY', 40, 90);\n\n  // 3. Draw Corner Elements (Decorations)\n  ctx.lineWidth = 5;\n  ctx.strokeStyle = COLOR_SECONDARY;\n\n  // Top Left Corner Line\n  ctx.beginPath();\n  ctx.moveTo(20, 100);\n  ctx.lineTo(50, 100);\n  ctx.stroke();\n\n  // Bottom Right Corner Line\n  ctx.beginPath();\n  ctx.moveTo(width - 50, height - 100);\n  ctx.lineTo(width - 20, height - 100);\n  ctx.stroke();\n\n  // 4. Process Hands\n  if (results.multiHandLandmarks) {\n    for (const landmarks of results.multiHandLandmarks) {\n      drawCyberHand(ctx, landmarks, width, height);\n    }\n  }\n};\n\n/**\n * Draws a single hand with cyber styling\n */\nfunction drawCyberHand(\n  ctx: CanvasRenderingContext2D,\n  landmarks: NormalizedLandmark[],\n  width: number,\n  height: number\n) {\n  // Draw Connections (Bone structure) - Cyan\n  ctx.strokeStyle = COLOR_PRIMARY;\n  ctx.lineWidth = 2;\n  \n  // Note: We need to mirror the x coordinate because we mirrored the video feed context previously,\n  // BUT the onResults image is already drawn.\n  // Wait, in the main component we did ctx.scale(-1, 1). \n  // However, the landmarks from MediaPipe are normalized [0, 1].\n  // If we want to match the flipped video, we need to flip the X coordinate of the landmark manually: (1 - x).\n  \n  for (const connection of HAND_CONNECTIONS) {\n    const start = landmarks[connection[0]];\n    const end = landmarks[connection[1]];\n\n    const startX = (1 - start.x) * width;\n    const startY = start.y * height;\n    const endX = (1 - end.x) * width;\n    const endY = end.y * height;\n\n    ctx.beginPath();\n    ctx.moveTo(startX, startY);\n    ctx.lineTo(endX, endY);\n    ctx.stroke();\n  }\n\n  // Draw Landmarks (Joints) - Magenta\n  ctx.fillStyle = COLOR_SECONDARY;\n  for (const landmark of landmarks) {\n    const x = (1 - landmark.x) * width;\n    const y = landmark.y * height;\n\n    ctx.beginPath();\n    ctx.arc(x, y, 4, 0, 2 * Math.PI); // Radius 4 (slightly larger than python's 2 for visibility)\n    ctx.fill();\n  }\n\n  // 5. Target Lock on Index Finger Tip (Landmark 8)\n  const indexTip = landmarks[8];\n  const tipX = (1 - indexTip.x) * width;\n  const tipY = indexTip.y * height;\n\n  drawTargetLock(ctx, tipX, tipY);\n}\n\n/**\n * Draws the crosshair target lock at a specific position\n */\nfunction drawTargetLock(ctx: CanvasRenderingContext2D, x: number, y: number) {\n  const size = 30; // Length of crosshair lines\n  const radius = 20; // Radius of circle\n\n  // Crosshair - Red\n  ctx.strokeStyle = '#FF0000'; // Red\n  ctx.lineWidth = 2;\n  \n  // Cross\n  ctx.beginPath();\n  ctx.moveTo(x - size/2, y);\n  ctx.lineTo(x + size/2, y);\n  ctx.stroke();\n\n  ctx.beginPath();\n  ctx.moveTo(x, y - size/2);\n  ctx.lineTo(x, y + size/2);\n  ctx.stroke();\n\n  // Circle - Green (0, 255, 0)\n  ctx.strokeStyle = '#00FF00';\n  ctx.beginPath();\n  ctx.arc(x, y, radius, 0, 2 * Math.PI);\n  ctx.stroke();\n\n  // Extra: Add some text near the target for extra \"Cyber\" feel\n  ctx.fillStyle = '#00FF00';\n  ctx.font = '10px \"Share Tech Mono\"';\n  ctx.fillText(`x:${Math.round(x)} y:${Math.round(y)}`, x + 25, y - 25);\n}"
+            }
+          ]
+        },
+        {
+          "path": "components/CyberCamera.tsx",
+          "generationType": 1,
+          "isDone": true,
+          "description": "Use global Hands variable and local types to avoid import errors.",
+          "diffs": [
+            {
+              "target": "",
+              "replacement": "import React, { useEffect, useRef, useState, useCallback } from 'react';\nimport { Play, Pause, RefreshCw, Cpu } from 'lucide-react';\nimport { drawCyberHUD, Results } from '../utils/cyberDraw';\n\n// Declare global Hands class from the script tag\ndeclare const Hands: any;\n\nconst CyberCamera: React.FC = () => {\n  const videoRef = useRef<HTMLVideoElement>(null);\n  const canvasRef = useRef<HTMLCanvasElement>(null);\n  const [isActive, setIsActive] = useState(true);\n  const [isInitializing, setIsInitializing] = useState(true);\n  const [fps, setFps] = useState(0);\n  const [handCount, setHandCount] = useState(0);\n  \n  // FPS Calculation refs\n  const frameCount = useRef<number>(0);\n  const lastFpsUpdate = useRef<number>(0);\n\n  // Refs for loop control\n  const requestRef = useRef<number>(0);\n  const handsRef = useRef<any>(null); // Use any for the hands instance\n  const isActiveRef = useRef(isActive);\n\n  // Update ref when state changes so the loop can access latest state without restarting\n  useEffect(() => {\n    isActiveRef.current = isActive;\n  }, [isActive]);\n\n  const onResults = useCallback((results: Results) => {\n    if (!canvasRef.current || !videoRef.current) return;\n\n    const canvas = canvasRef.current;\n    const ctx = canvas.getContext('2d');\n    if (!ctx) return;\n\n    const width = canvas.width;\n    const height = canvas.height;\n\n    // Clear and reset canvas\n    ctx.save();\n    ctx.clearRect(0, 0, width, height);\n    \n    // Draw the video frame (AI processed image)\n    // We flip horizontally to match the mirror effect\n    ctx.scale(-1, 1);\n    ctx.translate(-width, 0);\n    ctx.drawImage(results.image, 0, 0, width, height);\n    ctx.restore(); \n\n    // Calculate FPS\n    const now = performance.now();\n    frameCount.current++;\n    if (now - lastFpsUpdate.current >= 1000) {\n      setFps(Math.round((frameCount.current * 1000) / (now - lastFpsUpdate.current)));\n      frameCount.current = 0;\n      lastFpsUpdate.current = now;\n    }\n\n    // Draw Cyber HUD Elements\n    drawCyberHUD(ctx, width, height, results);\n    \n    // Update State for UI\n    if (results.multiHandLandmarks) {\n      setHandCount(results.multiHandLandmarks.length);\n    }\n  }, []);\n\n  useEffect(() => {\n    if (!videoRef.current || !canvasRef.current) return;\n\n    // Initialize MediaPipe Hands using global variable\n    // Note: The script must be loaded in index.html\n    const hands = new Hands({\n      locateFile: (file: string) => {\n        return `https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/${file}`;\n      },\n    });\n\n    hands.setOptions({\n      maxNumHands: 2,\n      modelComplexity: 1,\n      minDetectionConfidence: 0.7,\n      minTrackingConfidence: 0.7,\n    });\n\n    hands.onResults(onResults);\n    handsRef.current = hands;\n\n    // Start Camera Stream manually\n    let stream: MediaStream | null = null;\n\n    const processFrame = async () => {\n        if (videoRef.current && canvasRef.current) {\n            const ctx = canvasRef.current.getContext('2d');\n            \n            // MUHIM: AI ishlashidan oldin kamera tasvirini chizamiz\n            // Bu qora oyna muammosini hal qiladi\n            if (ctx && videoRef.current.readyState >= 2) {\n                // Agar AI natijasi hali kelmagan bo'lsa yoki jarayon sekin bo'lsa,\n                // foydalanuvchi qora ekranni ko'rmasligi uchun oddiy videoni chizamiz.\n                // onResults ishlaganda bu ustidan qayta chiziladi.\n                ctx.save();\n                ctx.scale(-1, 1);\n                ctx.translate(-canvasRef.current.width, 0);\n                ctx.drawImage(videoRef.current, 0, 0, canvasRef.current.width, canvasRef.current.height);\n                ctx.restore();\n            }\n\n            if (handsRef.current && isActiveRef.current && videoRef.current.readyState >= 2) {\n                try {\n                    await handsRef.current.send({ image: videoRef.current });\n                } catch (error) {\n                    console.error(\"MediaPipe error:\", error);\n                }\n            }\n        }\n        // Always request next frame to keep loop alive\n        requestRef.current = requestAnimationFrame(processFrame);\n    };\n\n    const initCamera = async () => {\n        try {\n            stream = await navigator.mediaDevices.getUserMedia({\n                video: {\n                    width: { ideal: 1280 },\n                    height: { ideal: 720 },\n                    facingMode: 'user'\n                }\n            });\n\n            if (videoRef.current) {\n                videoRef.current.srcObject = stream;\n                // Wait for metadata to load before starting loop\n                videoRef.current.onloadedmetadata = async () => {\n                    await videoRef.current?.play();\n                    setIsInitializing(false);\n                    requestRef.current = requestAnimationFrame(processFrame);\n                };\n            }\n        } catch (err) {\n            console.error(\"Failed to acquire camera feed:\", err);\n            setIsInitializing(false);\n        }\n    };\n\n    initCamera();\n\n    return () => {\n        if (handsRef.current) {\n             handsRef.current.close();\n        }\n        if (requestRef.current) {\n            cancelAnimationFrame(requestRef.current);\n        }\n        if (stream) {\n            stream.getTracks().forEach(track => track.stop());\n        }\n    };\n  }, [onResults]); \n\n  const toggleSystem = () => {\n    setIsActive(!isActive);\n  };\n\n  return (\n    <div className=\"relative w-full max-w-6xl aspect-video bg-gray-900 rounded-lg overflow-hidden border border-cyan-500/30 shadow-[0_0_50px_rgba(6,182,212,0.15)] group\">\n      {/* Hidden Video Source */}\n      <video\n        ref={videoRef}\n        className=\"hidden\"\n        playsInline\n        muted\n      />\n\n      {/* Main Canvas Display */}\n      <canvas\n        ref={canvasRef}\n        width={1280}\n        height={720}\n        className=\"w-full h-full object-cover block\"\n      />\n\n      {/* Initialization Overlay */}\n      {isInitializing && (\n        <div className=\"absolute inset-0 flex flex-col items-center justify-center bg-black/90 z-50\">\n          <RefreshCw className=\"w-12 h-12 text-cyan-400 animate-spin mb-4\" />\n          <div className=\"text-cyan-400 text-xl tracking-widest animate-pulse\">INITIALIZING NEURAL LINK...</div>\n        </div>\n      )}\n\n      {/* HTML Overlay UI (Top Bar) */}\n      <div className=\"absolute top-0 left-0 w-full p-4 flex justify-between items-start pointer-events-none\">\n        <div className=\"flex flex-col gap-1\">\n          <div className=\"flex items-center gap-2\">\n             <Cpu className=\"w-5 h-5 text-cyan-400\" />\n             <h1 className=\"text-xl font-bold text-cyan-400 tracking-wider drop-shadow-[0_0_5px_rgba(6,182,212,0.8)]\">\n               CYBER SYSTEM <span className=\"text-xs align-top opacity-70\">v1.0</span>\n             </h1>\n          </div>\n          <div className=\"flex items-center gap-2 text-xs text-cyan-300/80\">\n            <span className={`inline-block w-2 h-2 rounded-full ${isActive ? 'bg-green-500 shadow-[0_0_8px_#22c55e]' : 'bg-red-500'}`}></span>\n            {isActive ? 'ONLINE' : 'STANDBY'}\n          </div>\n        </div>\n\n        <div className=\"flex flex-col items-end gap-1\">\n          <div className=\"text-xs text-cyan-500/70\">FPS: {fps}</div>\n          <div className=\"text-xs text-cyan-500/70\">HANDS: {handCount}</div>\n        </div>\n      </div>\n\n      {/* Scanning Line Animation */}\n      {isActive && (\n        <div className=\"absolute inset-0 pointer-events-none overflow-hidden opacity-30\">\n          <div className=\"w-full h-1 bg-cyan-400/50 blur-sm absolute animate-[scan_3s_ease-in-out_infinite]\" />\n        </div>\n      )}\n\n      {/* Controls */}\n      <div className=\"absolute bottom-6 left-1/2 -translate-x-1/2 flex gap-4 pointer-events-auto opacity-0 group-hover:opacity-100 transition-opacity duration-300\">\n        <button \n          onClick={toggleSystem}\n          className=\"bg-black/60 border border-cyan-500/50 hover:bg-cyan-500/20 text-cyan-400 px-6 py-2 rounded flex items-center gap-2 backdrop-blur-sm transition-all\"\n        >\n          {isActive ? <Pause size={18} /> : <Play size={18} />}\n          {isActive ? 'FREEZE' : 'RESUME'}\n        </button>\n      </div>\n      \n      {/* CSS for Scan Animation */}\n      <style>{`\n        @keyframes scan {\n          0% { top: 0%; opacity: 0; }\n          10% { opacity: 1; }\n          90% { opacity: 1; }\n          100% { top: 100%; opacity: 0; }\n        }\n      `}</style>\n    </div>\n  );\n};\n\nexport default CyberCamera;"
+            }
+          ]
+        }
+      ]
+    },
+    "createdTimestamp": {
+      "seconds": 1770908528,
+      "nanos": 912000000
+    },
+    "doneTimestamp": {
+      "seconds": 1770908533,
+      "nanos": 360000000
+    }
+  }
+]

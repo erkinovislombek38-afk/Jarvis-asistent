@@ -1,0 +1,42 @@
+name: Build Windows EXE
+
+on:
+  push:
+    branches: [ master, main ]
+  workflow_dispatch: {}
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '18'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build renderer (vite)
+        run: npm run build
+
+      - name: Rebuild native modules for Electron (if needed)
+        run: npx electron-rebuild -f -w bufferutil -w utf-8-validate -w keytar || true
+
+      - name: Package for Windows (electron-builder)
+        run: npm run package
+
+      - name: List dist folder
+        run: dir dist
+
+      - name: Upload installer artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: jarviz-windows-installer
+          path: |
+            dist/*.exe
+            dist/*-unpacked/**
